@@ -59,7 +59,8 @@ const targetRot = (cur, p, i, k) => { const n = RINGS[i].items.length, T = ((-(p
 const restRot = res => res.map((p, i) => targetRot(0, p, i, 0));
 const useNow = (ms = 250) => { const [, tick] = useState(0); useEffect(() => { const id = setInterval(() => tick(x => x + 1), ms); return () => clearInterval(id); }, [ms]); return snow(); };
 
-const safe = p => p.catch(e => console.warn('write failed', e && e.code));
+let deniedAt = 0;
+const safe = p => p.catch(e => { console.warn('write failed', e && e.code); if (/permission/i.test(String(e && (e.code || e.message))) && Date.now() - deniedAt > 3000) { deniedAt = Date.now(); toast('⛔ That action isn’t allowed right now.'); } });
 const resOf = r => (Array.isArray(r) ? r : r && typeof r === 'object' ? [r[0], r[1], r[2]] : null);
 
 // ---------- visual pieces ----------
@@ -145,50 +146,54 @@ function MeChip({ me, i, rename, online }) {
     <button className="ghost sm editn" onClick=${() => { setV(me.name); setEdit(true); }} aria-label="Edit your name">✎ <span>Edit name</span></button></span>`;
 }
 
-// ---------- join screen ----------
-function Join({ ctx }) {
-  const { order, isOwner, join, hostLogin, online, game } = ctx;
+// ---------- waiting room (landing page) ----------
+function WaitingRoom({ ctx }) {
+  const { order, uid, me, isOwner, online, kick, join, leave, hostLogin, game, host, rename } = ctx;
   const saved = (() => { try { return localStorage.getItem('uxr-name') || ''; } catch (e) { return ''; } })();
-  const [name, setName] = useState(saved || (isOwner ? 'Osama' : ''));
-  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState(saved);
+  const [busy, setBusy] = useState(false), [sureLeave, setSureLeave] = useState(false);
   const [hostOpen, setHostOpen] = useState(false), [code, setCode] = useState(''), [hostMsg, setHostMsg] = useState('');
   const inp = useRef(null);
-  useEffect(() => { inp.current && inp.current.focus(); }, []);
-  const go = async e => { e.preventDefault(); if (!name.trim() || busy) return; setBusy(true); tone(600, .1, 'triangle', .1); try { localStorage.setItem('uxr-name', clean(name)); } catch (er) {} try { await join(name); applause(1.4); } catch (er) { setBusy(false); toast('Could not join. Check your connection and try again.'); } };
+  useEffect(() => { if (!me && inp.current) inp.current.focus(); }, [me]);
+  const go = async e => { e.preventDefault(); if (!name.trim() || busy) return; setBusy(true); tone(600, .1, 'triangle', .1);
+    try { localStorage.setItem('uxr-name', clean(name)); } catch (er) {}
+    try { await join(name); applause(1.4); } catch (er) { toast('Could not join. Check your connection and try again.'); } setBusy(false); };
   const unlock = async () => { if (!code.trim()) return; setHostMsg('Checking…'); const ok = await hostLogin(code.trim()); setHostMsg(ok ? '' : 'That host code is not right.'); if (ok) { setHostOpen(false); setCode(''); chime(); } };
-  const color = AV[(isOwner ? 0 : order.length) % AV.length];
   const started = game.phase && game.phase !== 'lobby';
-  return html`<div className="lobby"><div className="cover">
-    <${Wheel} rot=${[0, 0, 0]} idle=${true} label="UX"/>
-    <form className="console join" onSubmit=${go}>
-      <div className="onair">● On air tonight</div>
-      <div className="title">UX<br/>Roulette</div>
-      <p className="sub">The design game show. Spin a user, a problem and a screen, sketch your solution, then win the crowd.</p>
-      <label htmlFor="nm" className="lab" style=${{ color: 'var(--gold)' }}>Your contestant name</label>
-      <div className="row"><span className="av big" style=${{ background: color }}>${(name.trim()[0] || '?').toUpperCase()}</span>
-        <input id="nm" ref=${inp} className="nameIn" maxLength="24" autoComplete="off" placeholder="Type your name" value=${name} onInput=${e => setName(e.target.value)}/>
-        <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : 'Join the show 🎤'}</button></div>
-      ${started && html`<p className="kbd">The show has already started. You’ll join as contestant #${order.length + 1}.</p>`}
-      ${isOwner ? html`<p className="kbd">👑 You hold the host seat. You go first and run the show.</p>`
-        : hostOpen ? html`<div className="row hostLogin"><input id="hc" className="nameIn" type="password" autoComplete="off" placeholder="Host code" value=${code} onInput=${e => setCode(e.target.value)} onKeyDown=${e => e.key === 'Enter' && (e.preventDefault(), unlock())}/>
-            <button type="button" className="ghost" onClick=${unlock}>Unlock host 👑</button>${hostMsg && html`<span className="kbd">${hostMsg}</span>`}</div>`
-        : html`<button type="button" className="linkBtn" onClick=${() => setHostOpen(true)}>Are you the host? Log in</button>`}
-      <div><div className="lab" style=${{ color: 'var(--mute)', marginBottom: 10 }}>In the studio · ${order.length}</div>
-        <div className="chips">${order.length ? order.map((p, i) => html`<span key=${p.id} className="chip"><${Av} p=${p} i=${i} on=${!!online[p.id]}/>${p.name}${p.isAdmin ? ' 👑' : ''}</span>`) : html`<span className="kbd">Nobody yet. Be the first!</span>`}</div></div>
-    </form></div></div>`;
-}
-
-// ---------- waiting room ----------
-function Lobby({ ctx }) {
-  const { order, uid, isOwner, online, kick } = ctx;
+  const color = AV[order.length % AV.length];
   return html`<div className="room">
-    <div className="roomHead"><div className="onair">● Waiting room</div><h1>Welcome to <span>UX Roulette</span></h1>
-      <p className="sub">${isOwner ? 'Your contestants are arriving. Start the show when everyone is in.' : 'You’re in! The host will start the show in a moment.'}</p></div>
-    <div className="seats">${order.map((p, i) => html`<div key=${p.id} className=${'seat' + (online[p.id] ? '' : ' off') + (p.id === uid ? ' me' : '')} style=${{ '--c': AV[i % AV.length] }}>
-        <span className="bigav">${p.name[0].toUpperCase()}<i className=${'od' + (online[p.id] ? ' on' : '')}></i></span>
-        <b>${p.name}${p.isAdmin ? ' 👑' : ''}</b><span className="kbd">${p.id === uid ? 'You' : online[p.id] ? 'In the studio' : 'Away'}</span>
-        ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : null}</div>`)}
-      <div className="seat empty"><span className="bigav">+</span><b>More seats</b><span className="kbd">Teammates join with the team link</span></div></div>
+    <div className="cover">
+      <${Wheel} rot=${[0, 0, 0]} idle=${true} label="UX"/>
+      <div className="console join">
+        <div className="onair">● ${started ? 'Show in progress' : 'Waiting room'}</div>
+        <div className="title">UX<br/>Roulette</div>
+        <p className="sub">The design game show. Spin a user, a problem and a screen, sketch your solution, then win the crowd.</p>
+        ${me ? html`<div className="incard">
+            <div className="row"><span className="av big" style=${{ background: AV[order.indexOf(me) % AV.length] }}>${me.name[0].toUpperCase()}</span>
+              <div><b className="inname">You’re in, ${me.name}!</b><div className="kbd">${isOwner ? 'You’re the host. Start the show from the host bar below when everyone is here.' : 'Sit tight. The host starts the show when everyone is here.'}</div></div></div>
+            ${!isOwner ? html`<div className="row"><button className="ghost sm" onClick=${() => sureLeave ? leave() : (setSureLeave(true), setTimeout(() => setSureLeave(false), 4000))}>${sureLeave ? 'Leave the game? Click again' : 'Leave the game'}</button></div>` : null}
+          </div>`
+        : html`<form className="joinform" onSubmit=${go}>
+            <label htmlFor="nm" className="lab" style=${{ color: 'var(--gold)' }}>Take a seat: your name</label>
+            <div className="row"><span className="av big" style=${{ background: color }}>${(name.trim()[0] || '?').toUpperCase()}</span>
+              <input id="nm" ref=${inp} className="nameIn" maxLength="24" autoComplete="off" placeholder="Type your name" value=${name} onInput=${e => setName(e.target.value)}/>
+              <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : 'Join the show 🎤'}</button></div>
+            ${started ? html`<p className="kbd">The show has already started. You’ll join as contestant #${order.length + 1}.</p>` : null}
+          </form>`}
+        <div className="hostline">${host ? html`<span>👑 Host: <b>${host.name}</b>${host.id === uid ? ' (you)' : ''}</span>` : game.admin ? html`<span>👑 The host is on the way</span>` : html`<span>👑 No host yet</span>`}
+          ${!isOwner ? (hostOpen ? html`<span className="row hostLogin"><input id="hc" className="nameIn" type="password" autoComplete="off" placeholder="Host code" value=${code} onInput=${e => setCode(e.target.value)} onKeyDown=${e => e.key === 'Enter' && (e.preventDefault(), unlock())}/>
+              <button type="button" className="ghost sm" onClick=${unlock}>Unlock 👑</button>${hostMsg ? html`<span className="kbd">${hostMsg}</span>` : null}</span>`
+            : html`<button type="button" className="linkBtn" onClick=${() => setHostOpen(true)}>I’m the host</button>`) : null}</div>
+      </div>
+    </div>
+    <div>
+      <div className="lab" style=${{ color: 'var(--mute)', marginBottom: 12 }}>In the studio · ${order.length}</div>
+      <div className="seats">${order.map((p, i) => html`<div key=${p.id} className=${'seat' + (online[p.id] ? '' : ' off') + (p.id === uid ? ' me' : '')} style=${{ '--c': AV[i % AV.length] }}>
+          <span className="bigav">${p.name[0].toUpperCase()}<i className=${'od' + (online[p.id] ? ' on' : '')}></i></span>
+          <b>${p.name}${p.isAdmin ? ' 👑' : ''}</b><span className="kbd">${p.id === uid ? 'You' : p.isAdmin ? 'Host' : online[p.id] ? 'In the studio' : 'Away'}</span>
+          ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : null}</div>`)}
+        ${order.length ? null : html`<div className="seat empty"><span className="bigav">+</span><b>Nobody yet</b><span className="kbd">Be the first to take a seat</span></div>`}</div>
+    </div>
     <div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>
   </div>`;
 }
@@ -365,7 +370,7 @@ function Awards({ ctx }) {
 
 // ---------- host bar ----------
 function HostBar({ ctx }) {
-  const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions, resetGame } = ctx;
+  const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions, resetGame, stepDown } = ctx;
   const now = useNow(phase === 'sketch' ? 250 : 5000);
   const [sure, setSure] = useState('');
   const ask = (k, fn) => { if (sure === k) { setSure(''); fn(); } else { setSure(k); setTimeout(() => setSure(s => s === k ? '' : s), 4000); } };
@@ -393,6 +398,7 @@ function HostBar({ ctx }) {
     <span className="hb-sp"></span>
     <button className="ghost sm" onClick=${invite}>${copied ? '✓ Copied' : '🔗 Invite link'}</button>
     <button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button>
+    <button className="ghost sm" onClick=${() => ask('sd', stepDown)}>${sure === 'sd' ? 'Give up the host seat?' : 'Step down'}</button>
     <button className="ghost sm danger" onClick=${() => ask('rg', resetGame)}>${sure === 'rg' ? 'Remove everyone & reset? Click again' : '⟲ Reset game'}</button></div>`;
 }
 
@@ -447,7 +453,7 @@ function App() {
   const [uid, setUid] = useState(null), [hostErr, setHostErr] = useState(false), [copied, setCopied] = useState(false);
   const [game, setGameS] = useState({}), [players, setPlayers] = useState([]), [votes, setVotes] = useState([]);
   const [pLoaded, setPLoaded] = useState(false), [cursors, setCursors] = useState([]), [online, setOnline] = useState({}), [floats, setFloats] = useState([]);
-  const dbRef = useRef(null), gameRef = useRef(game), gotGame = useRef(false), claimRef = useRef(null), orderRef = useRef([]);
+  const leftRef = useRef(false), dbRef = useRef(null), gameRef = useRef(game), gotGame = useRef(false), claimRef = useRef(null), orderRef = useRef([]);
   gameRef.current = game;
   const base = 'rooms/' + ROOM + '/';
 
@@ -464,7 +470,7 @@ function App() {
         if (!user) return;
         const id = user.uid; setUid(id);
         const key = new URLSearchParams(location.search).get('host');
-        if (key) claimRef.current = key;
+        if (key) { claimRef.current = key; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
         const oref = ref(db, base + 'online/' + id);
         unsubs.push(onValue(ref(db, '.info/connected'), s => { if (s.val()) { onDisconnect(oref).remove().catch(() => {}); set(oref, true).catch(() => {}); } }));
         onDisconnect(ref(db, base + 'cursors/' + id)).remove().catch(() => {});
@@ -498,7 +504,8 @@ function App() {
   const setGame = patch => { if (!isOwner) return; const next = { ...gameRef.current, ...patch }; Object.keys(next).forEach(k => next[k] == null && delete next[k]); gameRef.current = next; setGameS(next); safe(update(ref(dbRef.current, base + 'game'), patch)); };
   const writeMine = patch => safe(update(ref(dbRef.current, base + 'players/' + uid), patch));
   const writeVote = data => safe(set(ref(dbRef.current, base + 'votes/' + uid), data));
-  const join = async name => { await set(ref(dbRef.current, base + 'players/' + uid), { name: clean(name), joinedAt: snow() }); };
+  const join = async name => { await update(ref(dbRef.current, base + 'players/' + uid), { name: clean(name), joinedAt: Math.min(snow(), Date.now() + offset) }); };
+  const leave = () => { leftRef.current = true; setTimeout(() => { leftRef.current = false; }, 3000); safe(remove(ref(dbRef.current, base + 'votes/' + uid))); safe(remove(ref(dbRef.current, base + 'players/' + uid))); };
   const rename = name => { try { localStorage.setItem('uxr-name', name); } catch (e) {} writeMine({ name }); toast('✎ You’re now ' + name); };
   const kick = id => { safe(remove(ref(dbRef.current, base + 'players/' + id))); safe(remove(ref(dbRef.current, base + 'votes/' + id))); };
   const hostLogin = async c => { try { await claim(c); return true; } catch (e) { return false; } };
@@ -515,6 +522,7 @@ function App() {
   }, [players, game.admin]);
   orderRef.current = order;
   const me = order.find(p => p.id === uid);
+  const host = order.find(p => p.isAdmin);
   const pending = order.filter(p => !p.spins[round] && !p.skip[round]);
   const current = pending[0], next = pending[1];
   const allSpun = order.length > 0 && !current;
@@ -525,11 +533,12 @@ function App() {
     const db = dbRef.current;
     await Promise.all(order.filter(p => p.id !== uid).flatMap(p => [remove(ref(db, base + 'players/' + p.id)), remove(ref(db, base + 'votes/' + p.id))]).map(safe));
     safe(remove(ref(db, base + 'votes/' + uid)));
-    safe(update(ref(db, base + 'players/' + uid), { spins: null, spunAt: null, skip: null, joinedAt: snow() }));
+    safe(update(ref(db, base + 'players/' + uid), { spins: null, spunAt: null, skip: null }));
     clearReactions();
     setGame({ round: 1, phase: 'lobby', endAt: null, paused: null, sharer: 0, reveal: null, resetAt: snow() });
     toast('⟲ Game reset. The waiting room is open.');
   };
+  const stepDown = () => { setGame({ admin: null }); toast('You stepped down. Anyone with the host code can take the seat.'); };
   const newRound = () => setGame({ round: round + 1, phase: 'play', endAt: null, paused: null, sharer: 0, reveal: null });
 
   // broadcast my cursor
@@ -556,14 +565,14 @@ function App() {
       if (p.phase !== phase && p.joined) toast({ lobby: '🚪 Back to the waiting room', play: '🎰 The spin round has started!', sketch: '✏️ Sketch round! The host will start the clock.', share: '🎤 Share round: time to present', awards: '🏆 Award ceremony! Cast your votes.' }[phase]);
       if (myTurn && !p.myTurn) { toast('🎯 Your turn to spin!'); chime(); }
       if (phase === 'sketch' && game.endAt && !p.endAt && game.paused == null && p.paused == null) toast('⏱️ The clock is running: 6 minutes!');
-      if (p.joined && !joined) toast(game.resetAt && snow() - game.resetAt < 20000 ? '⟲ The host reset the game. Join again!' : 'The host removed you from the game.');
+      if (p.joined && !joined && !leftRef.current) toast(game.resetAt && snow() - game.resetAt < 20000 ? '⟲ The host reset the game. Join again!' : 'The host removed you from the game.');
       if (!p.isOwner && isOwner) toast('👑 You’re the host now.');
       if (p.isOwner && !isOwner) toast('👑 Someone else took the host seat.');
     }
     prev.current = { ids, phase, myTurn, endAt: game.endAt, paused: game.paused, joined, isOwner };
   }, [conn, pLoaded, order, phase, current, game.endAt, game.paused, joined, isOwner]);
 
-  const ctx = { game, order, votes, uid, isOwner, me, round, current, next, allSpun, setGame, writeMine, writeVote, join, kick, hostLogin, online, react, spinFor, skipFor, newRound, invite, copied, phase, clearReactions, resetGame };
+  const ctx = { game, order, votes, uid, isOwner, me, round, current, next, allSpun, setGame, writeMine, writeVote, join, kick, hostLogin, online, react, spinFor, skipFor, newRound, invite, copied, phase, clearReactions, resetGame, stepDown, leave, rename, host };
   const go = k => setGame(k === 'awards' ? { phase: k, reveal: null } : k === 'share' ? { phase: k, sharer: 0 } : { phase: k });
   const onlineN = order.filter(p => online[p.id]).length;
 
@@ -573,14 +582,15 @@ function App() {
   else if (conn === 'off') body = html`<div className="lobby"><div className="notice big2">Can’t reach the game server. Check your connection, then reload.</div></div>`;
   else if (conn === 'slow' && !gotGame.current) body = html`<div className="lobby"><div className="notice big2">The studio can’t be reached yet. The game appears as soon as it connects.</div></div>`;
   else if (!pLoaded) body = html`<div className="lobby"><div className="drum">Warming up the studio…</div></div>`;
-  else if (!me) body = html`<${Join} ctx=${ctx}/>`;
-  else body = phase === 'lobby' ? html`<${Lobby} ctx=${ctx}/>` : phase === 'play' ? html`<${Spin} key=${'spin' + round} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} key=${'aw' + round} ctx=${ctx}/>`;
+  else if (!me || phase === 'lobby') body = html`<${WaitingRoom} ctx=${ctx}/>`;
+  else body = phase === 'play' ? html`<${Spin} key=${'spin' + round} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} key=${'aw' + round} ctx=${ctx}/>`;
 
   return html`<${React.Fragment}>
     <header><div className="logo"><i></i>UX ROULETTE</div>
       ${me ? html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>` : null}
       ${hostErr ? html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>` : null}
-      ${me ? html`<div className="row"><span className="kbd online">🟢 ${onlineN} online</span><${MeChip} me=${me} i=${order.indexOf(me)} rename=${rename} online=${!!online[uid]}/></div>` : null}
+      ${!me && host ? html`<span className="kbd">👑 Host: ${host.name}</span>` : null}
+      ${me ? html`<div className="row"><span className="kbd online">🟢 ${onlineN} online${host && !isOwner ? ' · 👑 ' + host.name : ''}</span><${MeChip} me=${me} i=${order.indexOf(me)} rename=${rename} online=${!!online[uid]}/></div>` : null}
     </header>
     <main className=${me ? 'withbar' : ''}>${body}</main>
     ${me && isOwner ? html`<${HostBar} ctx=${ctx}/>` : me ? html`<${StatusBar} ctx=${ctx}/>` : null}

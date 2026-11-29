@@ -262,6 +262,11 @@ main.withbar{padding-bottom:110px}
 .ghost.danger{border-color:rgba(244,63,94,.5);color:#FDA4AF}
 .ghost.danger:hover{background:rgba(244,63,94,.18)}
 @media(max-width:700px){.editn span{display:none}}
+.incard{display:grid;gap:12px;padding:16px 18px;border-radius:22px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4)}
+.inname{font-size:20px}
+.joinform{display:grid;gap:10px}
+.hostline{display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--mute);font-size:15px;padding-top:6px;border-top:1px dashed var(--line)}
+.hostline b{color:var(--ink)}
 @media(max-width:900px){.spinGrid,.stage{grid-template-columns:minmax(0,1fr)}.steps{margin-inline:0;order:3;width:100%;justify-content:center}.beam{display:none}}
 @media(max-width:600px){.res{grid-template-columns:56px minmax(0,1fr)}.res .tools{grid-column:1/-1}.emo{width:56px;height:56px;font-size:30px}.steps button{padding:8px 12px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -273,6 +278,6 @@ main.withbar{padding-bottom:110px}
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>
