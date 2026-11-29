@@ -415,9 +415,9 @@ function Stepper({ phase, isOwner, go }) {
 }
 
 // ---------- live cursors ----------
-function Cursors({ cursors, order, uid }) {
+function Cursors({ cursors, order, uid, online }) {
   const now = useNow(1000);
-  return html`<div className="cursors" aria-hidden="true">${cursors.map(c => { const i = order.findIndex(p => p.id === c.id); if (c.id === uid || i < 0) return null; const x = Number(c.x), y = Number(c.y); if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null; const idle = now - (Number(c.t) || 0) > 8000; const col = AV[i % AV.length];
+  return html`<div className="cursors" aria-hidden="true">${cursors.map(c => { const i = order.findIndex(p => p.id === c.id); if (c.id === uid || i < 0 || (online && !online[c.id])) return null; const x = Number(c.x), y = Number(c.y); if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null; const age = now - (Number(c.t) || 0); if (age > 60000) return null; const idle = age > 8000; const col = AV[i % AV.length];
     return html`<div key=${c.id} className=${'lcur' + (idle ? ' idle' : '')} style=${{ transform: `translate(${x * innerWidth}px, ${y * innerHeight}px)` }}>
       <svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 2 L2 20 L7 15 L11 23 L14.5 21.5 L10.5 13.5 L18 13.5 Z" fill=${col} stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span className="tag" style=${{ background: col }}>${order[i].name}</span></div>`; })}</div>`;
@@ -573,7 +573,7 @@ function App() {
     <main className=${me ? 'withbar' : ''}>${body}</main>
     ${me && isOwner ? html`<${HostBar} ctx=${ctx}/>` : me ? html`<${StatusBar} ctx=${ctx}/>` : null}
     <${Floaters} items=${floats}/>
-    ${me ? html`<${Cursors} cursors=${cursors} order=${order} uid=${uid}/>` : null}
+    ${me ? html`<${Cursors} cursors=${cursors} order=${order} uid=${uid} online=${online}/>` : null}
     ${me ? html`<${MyCursor} name=${me.name} color=${AV[order.indexOf(me) % AV.length]}/>` : null}
     <${Toasts}/>
   </${React.Fragment}>`;
