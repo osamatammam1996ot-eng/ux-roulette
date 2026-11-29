@@ -300,7 +300,7 @@ function Awards({ ctx }) {
 function Cursors({ cursors, order, uid }) {
   const now = useNow(1000);
   return html`<div className="cursors" aria-hidden="true">${cursors.map(c => { const i = order.findIndex(p => p.id === c.id); if (c.id === uid || i < 0) return null; const x = Number(c.x), y = Number(c.y); if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null; const idle = now - (Number(c.t) || 0) > 8000; const col = AV[i % AV.length];
-    return html`<div key=${c.id} className=${'cur' + (idle ? ' idle' : '')} style=${{ transform: `translate(${x * innerWidth}px, ${y * innerHeight}px)` }}>
+    return html`<div key=${c.id} className=${'lcur' + (idle ? ' idle' : '')} style=${{ transform: `translate(${x * innerWidth}px, ${y * innerHeight}px)` }}>
       <svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 2 L2 20 L7 15 L11 23 L14.5 21.5 L10.5 13.5 L18 13.5 Z" fill=${col} stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span className="tag" style=${{ background: col }}>${order[i].name}</span></div>`; })}</div>`;
 }
