@@ -139,8 +139,10 @@ function KickBtn({ p, kick }) {
 function MeChip({ me, i, rename, online }) {
   const [edit, setEdit] = useState(false), [v, setV] = useState(me.name);
   const save = () => { const n = clean(v); if (n !== me.name) rename(n); setEdit(false); };
-  if (edit) return html`<span className="chip mechip"><${Av} p=${me} i=${i}/><input id="rn" className="rename" maxLength="24" value=${v} autoFocus onInput=${e => setV(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEdit(false); }} onBlur=${save}/></span>`;
-  return html`<button className="chip mechip" title="Click to change your name" onClick=${() => { setV(me.name); setEdit(true); }}><${Av} p=${me} i=${i} on=${online}/>${me.name}${me.isAdmin ? ' 👑' : ''} <span className="pen">✎</span></button>`;
+  if (edit) return html`<span className="chip mechip"><${Av} p=${me} i=${i}/><input id="rn" className="rename" maxLength="24" value=${v} autoFocus onInput=${e => setV(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEdit(false); }}/>
+    <button className="ghost sm" onMouseDown=${e => e.preventDefault()} onClick=${save}>Save</button><button className="ghost sm" onClick=${() => setEdit(false)}>Cancel</button></span>`;
+  return html`<span className="mechip-wrap"><span className="chip mechip"><${Av} p=${me} i=${i} on=${online}/>${me.name}${me.isAdmin ? ' 👑' : ''}</span>
+    <button className="ghost sm editn" onClick=${() => { setV(me.name); setEdit(true); }} aria-label="Edit your name">✎ <span>Edit name</span></button></span>`;
 }
 
 // ---------- join screen ----------
@@ -363,7 +365,7 @@ function Awards({ ctx }) {
 
 // ---------- host bar ----------
 function HostBar({ ctx }) {
-  const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions } = ctx;
+  const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions, resetGame } = ctx;
   const now = useNow(phase === 'sketch' ? 250 : 5000);
   const [sure, setSure] = useState('');
   const ask = (k, fn) => { if (sure === k) { setSure(''); fn(); } else { setSure(k); setTimeout(() => setSure(s => s === k ? '' : s), 4000); } };
@@ -390,7 +392,8 @@ function HostBar({ ctx }) {
   return html`<div className="hostbar" role="region" aria-label="Host controls"><span className="hb-tag">👑 Host</span>${main}
     <span className="hb-sp"></span>
     <button className="ghost sm" onClick=${invite}>${copied ? '✓ Copied' : '🔗 Invite link'}</button>
-    <button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button></div>`;
+    <button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button>
+    <button className="ghost sm danger" onClick=${() => ask('rg', resetGame)}>${sure === 'rg' ? 'Remove everyone & reset? Click again' : '⟲ Reset game'}</button></div>`;
 }
 
 function StatusBar({ ctx }) {
@@ -518,6 +521,15 @@ function App() {
   const phase = PHASES.some(([k]) => k === game.phase) ? game.phase : 'lobby';
   const spinFor = id => { const res = RINGS.map(r => Math.floor(Math.random() * r.items.length)); safe(update(ref(dbRef.current, base + 'players/' + id), { ['spins/' + round]: res, ['spunAt/' + round]: snow() })); };
   const skipFor = id => safe(update(ref(dbRef.current, base + 'players/' + id), { ['skip/' + round]: true }));
+  const resetGame = async () => {
+    const db = dbRef.current;
+    await Promise.all(order.filter(p => p.id !== uid).flatMap(p => [remove(ref(db, base + 'players/' + p.id)), remove(ref(db, base + 'votes/' + p.id))]).map(safe));
+    safe(remove(ref(db, base + 'votes/' + uid)));
+    safe(update(ref(db, base + 'players/' + uid), { spins: null, spunAt: null, skip: null, joinedAt: snow() }));
+    clearReactions();
+    setGame({ round: 1, phase: 'lobby', endAt: null, paused: null, sharer: 0, reveal: null, resetAt: snow() });
+    toast('⟲ Game reset. The waiting room is open.');
+  };
   const newRound = () => setGame({ round: round + 1, phase: 'play', endAt: null, paused: null, sharer: 0, reveal: null });
 
   // broadcast my cursor
@@ -544,14 +556,14 @@ function App() {
       if (p.phase !== phase && p.joined) toast({ lobby: '🚪 Back to the waiting room', play: '🎰 The spin round has started!', sketch: '✏️ Sketch round! The host will start the clock.', share: '🎤 Share round: time to present', awards: '🏆 Award ceremony! Cast your votes.' }[phase]);
       if (myTurn && !p.myTurn) { toast('🎯 Your turn to spin!'); chime(); }
       if (phase === 'sketch' && game.endAt && !p.endAt && game.paused == null && p.paused == null) toast('⏱️ The clock is running: 6 minutes!');
-      if (p.joined && !joined) toast('The host removed you from the game.');
+      if (p.joined && !joined) toast(game.resetAt && snow() - game.resetAt < 20000 ? '⟲ The host reset the game. Join again!' : 'The host removed you from the game.');
       if (!p.isOwner && isOwner) toast('👑 You’re the host now.');
       if (p.isOwner && !isOwner) toast('👑 Someone else took the host seat.');
     }
     prev.current = { ids, phase, myTurn, endAt: game.endAt, paused: game.paused, joined, isOwner };
   }, [conn, pLoaded, order, phase, current, game.endAt, game.paused, joined, isOwner]);
 
-  const ctx = { game, order, votes, uid, isOwner, me, round, current, next, allSpun, setGame, writeMine, writeVote, join, kick, hostLogin, online, react, spinFor, skipFor, newRound, invite, copied, phase, clearReactions };
+  const ctx = { game, order, votes, uid, isOwner, me, round, current, next, allSpun, setGame, writeMine, writeVote, join, kick, hostLogin, online, react, spinFor, skipFor, newRound, invite, copied, phase, clearReactions, resetGame };
   const go = k => setGame(k === 'awards' ? { phase: k, reveal: null } : k === 'share' ? { phase: k, sharer: 0 } : { phase: k });
   const onlineN = order.filter(p => online[p.id]).length;
 
