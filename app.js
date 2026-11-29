@@ -1,7 +1,7 @@
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getDatabase, ref, onValue, set, update, remove, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { getDatabase, ref, onValue, set, update, remove, onDisconnect, push, query, limitToLast, onChildAdded } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { firebaseConfig, ROOM } from './config.js';
 const { useState, useEffect, useRef, useMemo } = React;
 let offset = 0;
@@ -31,7 +31,8 @@ const AWARDS = [
   ['😂','Biggest laugh','Made the whole call smile.','#FF7A45','#FFC547'],
 ];
 const AV = ['#E11D48','#F59E0B','#2563EB','#10B981','#D946EF','#06B6D4','#8B5CF6','#84CC16','#F97316','#EC4899','#0D9488','#64748B'];
-const PHASES = [['play','Spin'],['sketch','Sketch'],['share','Share'],['awards','Awards']];
+const PHASES = [['lobby','Lobby'],['play','Spin'],['sketch','Sketch'],['share','Share'],['awards','Awards']];
+const REACTS = ['👏','🔥','😂','💡','❤️','🤯'];
 
 // ---------- sound + confetti ----------
 let ac = null;
@@ -96,7 +97,6 @@ function Task({ res, shown = [true, true, true] }) {
     <div className="emo">${it ? it[0] : '❔'}</div><div><div className="lab">${rg.label}</div><div className="val">${it ? it[1] : 'Spinning…'}</div></div></div>`; })}</div>`;
 }
 
-function Av({ p, i }) { return html`<span className="av" style=${{ background: AV[i % AV.length] }}>${p.name[0].toUpperCase()}</span>`; }
 
 function RingTimer({ left, total, color, children }) {
   const C = 2 * Math.PI * 140, pct = Math.max(0, left / total);
@@ -107,53 +107,109 @@ function RingTimer({ left, total, color, children }) {
 
 function Flash({ f }) { return f.text ? html`<div className="flash" key=${f.n}>${f.text}</div>` : null; }
 
-// ---------- lobby / cover ----------
-function Lobby({ ctx }) {
-  const { order, isOwner, join, readOnly, hostLogin } = ctx;
-  const [hostOpen, setHostOpen] = useState(false), [code, setCode] = useState(''), [hostMsg, setHostMsg] = useState('');
-  const unlock = async () => { if (!code.trim()) return; setHostMsg('Checking…'); const ok = await hostLogin(code.trim()); setHostMsg(ok ? '' : 'That host code is not right.'); if (ok) { setHostOpen(false); setCode(''); chime(); } };
-  const [name, setName] = useState(isOwner ? 'Osama' : '');
+function Av({ p, i, on }) { return html`<span className="av" style=${{ background: AV[i % AV.length] }}>${p.name[0].toUpperCase()}${on != null ? html`<i className=${'od' + (on ? ' on' : '')}></i>` : null}</span>`; }
+const timeLeft = (game, now) => game.paused != null ? game.paused : game.endAt ? Math.max(0, Math.ceil((game.endAt - now) / 1000)) : SKETCH;
+const pickKey = a => 'a' + a;
+
+// ---------- toasts ----------
+let toastFn = () => {};
+const toast = t => toastFn(t);
+function Toasts() {
+  const [list, setList] = useState([]);
+  useEffect(() => { toastFn = text => { if (!text) return; const id = Math.random(); setList(l => [...l.slice(-2), { id, text }]); setTimeout(() => setList(l => l.filter(t => t.id !== id)), 3600); }; return () => { toastFn = () => {}; }; }, []);
+  return html`<div className="toasts" role="status" aria-live="polite">${list.map(t => html`<div key=${t.id} className="toast">${t.text}</div>`)}</div>`;
+}
+
+// ---------- reactions ----------
+function Floaters({ items }) {
+  return html`<div className="floaters" aria-hidden="true">${items.map(r => html`<div key=${r.k} className="floater" style=${{ left: r.x + '%' }}><span className="fe">${r.e}</span><span className="fn" style=${{ background: r.c }}>${r.n}</span></div>`)}</div>`;
+}
+function ReactBar({ react }) {
+  return html`<div className="reactbar" aria-label="Send a reaction">${REACTS.map(e => html`<button key=${e} onClick=${() => react(e)} aria-label=${'React ' + e}>${e}</button>`)}</div>`;
+}
+
+// ---------- small controls ----------
+function KickBtn({ p, kick }) {
+  const [c, setC] = useState(false);
+  useEffect(() => { if (!c) return; const t = setTimeout(() => setC(false), 4000); return () => clearTimeout(t); }, [c]);
+  return c ? html`<span className="kick" onClick=${e => e.stopPropagation()}><button className="kyes" onClick=${() => kick(p.id)}>Remove</button><button className="kno" onClick=${() => setC(false)}>Keep</button></span>`
+    : html`<button className="x" title=${'Remove ' + p.name} aria-label=${'Remove ' + p.name} onClick=${e => { e.stopPropagation(); setC(true); }}>✕</button>`;
+}
+
+function MeChip({ me, i, rename, online }) {
+  const [edit, setEdit] = useState(false), [v, setV] = useState(me.name);
+  const save = () => { const n = clean(v); if (n !== me.name) rename(n); setEdit(false); };
+  if (edit) return html`<span className="chip mechip"><${Av} p=${me} i=${i}/><input id="rn" className="rename" maxLength="24" value=${v} autoFocus onInput=${e => setV(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEdit(false); }} onBlur=${save}/></span>`;
+  return html`<button className="chip mechip" title="Click to change your name" onClick=${() => { setV(me.name); setEdit(true); }}><${Av} p=${me} i=${i} on=${online}/>${me.name}${me.isAdmin ? ' 👑' : ''} <span className="pen">✎</span></button>`;
+}
+
+// ---------- join screen ----------
+function Join({ ctx }) {
+  const { order, isOwner, join, hostLogin, online, game } = ctx;
+  const saved = (() => { try { return localStorage.getItem('uxr-name') || ''; } catch (e) { return ''; } })();
+  const [name, setName] = useState(saved || (isOwner ? 'Osama' : ''));
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (isOwner && !name) setName('Osama'); }, [isOwner]);
-  const go = async e => { e.preventDefault(); if (!name.trim() || busy) return; setBusy(true); tone(600, .1, 'triangle', .1); try { await join(name); applause(1.4); } catch (er) { setBusy(false); } };
+  const [hostOpen, setHostOpen] = useState(false), [code, setCode] = useState(''), [hostMsg, setHostMsg] = useState('');
+  const inp = useRef(null);
+  useEffect(() => { inp.current && inp.current.focus(); }, []);
+  const go = async e => { e.preventDefault(); if (!name.trim() || busy) return; setBusy(true); tone(600, .1, 'triangle', .1); try { localStorage.setItem('uxr-name', clean(name)); } catch (er) {} try { await join(name); applause(1.4); } catch (er) { setBusy(false); toast('Could not join. Check your connection and try again.'); } };
+  const unlock = async () => { if (!code.trim()) return; setHostMsg('Checking…'); const ok = await hostLogin(code.trim()); setHostMsg(ok ? '' : 'That host code is not right.'); if (ok) { setHostOpen(false); setCode(''); chime(); } };
+  const color = AV[(isOwner ? 0 : order.length) % AV.length];
+  const started = game.phase && game.phase !== 'lobby';
   return html`<div className="lobby"><div className="cover">
     <${Wheel} rot=${[0, 0, 0]} idle=${true} label="UX"/>
     <form className="console join" onSubmit=${go}>
       <div className="onair">● On air tonight</div>
       <div className="title">UX<br/>Roulette</div>
       <p className="sub">The design game show. Spin a user, a problem and a screen, sketch your solution, then win the crowd.</p>
-      ${readOnly ? html`<div className="notice">You can watch, but you need Contributor access to play. Ask the host to change your access.</div>` : html`
       <label htmlFor="nm" className="lab" style=${{ color: 'var(--gold)' }}>Your contestant name</label>
-      <div className="row"><input id="nm" className="nameIn" maxLength="24" autoComplete="off" placeholder="Type your name" value=${name} onInput=${e => setName(e.target.value)}/>
-        <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : 'I’m ready 🎤'}</button></div>
-      ${isOwner ? html`<p className="kbd">👑 You’re the host. You’ll always go first and control the game.</p>`
+      <div className="row"><span className="av big" style=${{ background: color }}>${(name.trim()[0] || '?').toUpperCase()}</span>
+        <input id="nm" ref=${inp} className="nameIn" maxLength="24" autoComplete="off" placeholder="Type your name" value=${name} onInput=${e => setName(e.target.value)}/>
+        <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : 'Join the show 🎤'}</button></div>
+      ${started && html`<p className="kbd">The show has already started. You’ll join as contestant #${order.length + 1}.</p>`}
+      ${isOwner ? html`<p className="kbd">👑 You hold the host seat. You go first and run the show.</p>`
         : hostOpen ? html`<div className="row hostLogin"><input id="hc" className="nameIn" type="password" autoComplete="off" placeholder="Host code" value=${code} onInput=${e => setCode(e.target.value)} onKeyDown=${e => e.key === 'Enter' && (e.preventDefault(), unlock())}/>
             <button type="button" className="ghost" onClick=${unlock}>Unlock host 👑</button>${hostMsg && html`<span className="kbd">${hostMsg}</span>`}</div>`
-        : html`<button type="button" className="linkBtn" onClick=${() => setHostOpen(true)}>Are you the host? Log in</button>`}`}
+        : html`<button type="button" className="linkBtn" onClick=${() => setHostOpen(true)}>Are you the host? Log in</button>`}
       <div><div className="lab" style=${{ color: 'var(--mute)', marginBottom: 10 }}>In the studio · ${order.length}</div>
-        <div className="chips">${order.length ? order.map((p, i) => html`<span key=${p.id} className="chip"><${Av} p=${p} i=${i}/>${p.name}${p.isAdmin ? ' 👑' : ''}</span>`) : html`<span className="kbd">Nobody yet. Be the first!</span>`}</div></div>
+        <div className="chips">${order.length ? order.map((p, i) => html`<span key=${p.id} className="chip"><${Av} p=${p} i=${i} on=${!!online[p.id]}/>${p.name}${p.isAdmin ? ' 👑' : ''}</span>`) : html`<span className="kbd">Nobody yet. Be the first!</span>`}</div></div>
     </form></div></div>`;
 }
 
+// ---------- waiting room ----------
+function Lobby({ ctx }) {
+  const { order, uid, isOwner, online, kick } = ctx;
+  return html`<div className="room">
+    <div className="roomHead"><div className="onair">● Waiting room</div><h1>Welcome to <span>UX Roulette</span></h1>
+      <p className="sub">${isOwner ? 'Your contestants are arriving. Start the show when everyone is in.' : 'You’re in! The host will start the show in a moment.'}</p></div>
+    <div className="seats">${order.map((p, i) => html`<div key=${p.id} className=${'seat' + (online[p.id] ? '' : ' off') + (p.id === uid ? ' me' : '')} style=${{ '--c': AV[i % AV.length] }}>
+        <span className="bigav">${p.name[0].toUpperCase()}<i className=${'od' + (online[p.id] ? ' on' : '')}></i></span>
+        <b>${p.name}${p.isAdmin ? ' 👑' : ''}</b><span className="kbd">${p.id === uid ? 'You' : online[p.id] ? 'In the studio' : 'Away'}</span>
+        ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : null}</div>`)}
+      <div className="seat empty"><span className="bigav">+</span><b>More seats</b><span className="kbd">Teammates join with the team link</span></div></div>
+    <div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>
+  </div>`;
+}
+
 // ---------- contestants list ----------
-function Lineup({ ctx, mode, sel, onSel }) {
-  const { order, uid, round, isOwner, kick, current } = ctx;
-  return html`<div className="list">${order.map((p, i) => { const r = p.spins[round]; const me = p.id === uid; const cur = mode === 'spin' && current && current.id === p.id;
-    const status = mode === 'ready' ? (p.ready[round] ? html`<span className="ok">Ready ✓</span>` : html`<span className="st">Sketching soon…</span>`) : r ? html`<span className="mini3">${r.map((n, k) => RINGS[k].items[n][0]).join(' ')}</span>` : cur ? html`<span className="st now">Spinning now</span>` : html`<span className="st">Waiting</span>`;
+function Lineup({ ctx, sel, onSel }) {
+  const { order, uid, round, isOwner, kick, current, next, online } = ctx;
+  return html`<div className="list">${order.map((p, i) => { const r = p.spins[round]; const me = p.id === uid; const cur = current && current.id === p.id; const sk = p.skip[round] && !r;
+    const status = r ? html`<span className="mini3">${r.map((n, k) => RINGS[k].items[n][0]).join(' ')}</span>` : sk ? html`<span className="st">Skipped</span>` : cur ? html`<span className="st now">Spinning now</span>` : next && next.id === p.id ? html`<span className="st">Up next</span>` : html`<span className="st">Waiting</span>`;
     const on = sel === p.id;
-    return html`<div key=${p.id} className=${'crow pickable' + (cur ? ' cur' : '') + (on ? ' sel' : '')} role="button" tabIndex="0" aria-pressed=${on} title=${'Show ' + (me ? 'your' : p.name + '’s') + ' challenge'}
-      onClick=${() => onSel && onSel(p.id)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSel && onSel(p.id))}>
-      <span className="num">${i + 1}</span><${Av} p=${p} i=${i}/>
+    return html`<div key=${p.id} className=${'crow pickable' + (cur ? ' cur' : '') + (on ? ' sel' : '') + (online[p.id] ? '' : ' off')} role="button" tabIndex="0" aria-pressed=${on} title=${'Show ' + (me ? 'your' : p.name + '’s') + ' challenge'}
+      onClick=${() => onSel(p.id)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSel(p.id))}>
+      <span className="num">${i + 1}</span><${Av} p=${p} i=${i} on=${!!online[p.id]}/>
       <span className="nm">${p.name}${p.isAdmin ? ' 👑' : ''}${me ? html` <em>(you)</em>` : ''}</span>${status}
-      ${isOwner && !p.isAdmin ? html`<button className="x" title=${'Remove ' + p.name} aria-label=${'Remove ' + p.name} onClick=${e => { e.stopPropagation(); kick(p.id); }}>✕</button>` : html`<span></span>`}</div>`; })}</div>`;
+      ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : html`<span></span>`}</div>`; })}</div>`;
 }
 
 // ---------- round 1: spin ----------
 function Spin({ ctx }) {
-  const { order, uid, round, me, current, allSpun, isOwner, writeMine, setGame, game } = ctx;
+  const { order, uid, round, me, current, allSpun, writeMine } = ctx;
   const [rot, setRot] = useState([0, 0, 0]);
   const [spinning, setSpinning] = useState(false);
-  const [show, setShow] = useState(null); // live reveal {pid, res, shown:[..]}
+  const [show, setShow] = useState(null);
   const [sel, setSel] = useState(uid);
   const seen = useRef(null), q = useRef([]), busy = useRef(false), rotRef = useRef(rot);
   rotRef.current = rot;
@@ -169,13 +225,14 @@ function Spin({ ctx }) {
     [0, 1, 2].forEach(i => setTimeout(() => { clunk(); setShow(s => s && { ...s, shown: s.shown.map((v, j) => j === i ? true : v) }); }, DUR[i] * 1000));
     setTimeout(() => { setSpinning(false); fanfare(); applause(1.4); confetti(pid === uid ? 120 : 50); busy.current = false; setTimeout(play, 900); }, maxD + 100);
   };
-  // watch everyone's results; animate new ones
   useEffect(() => {
     const done = order.filter(p => p.spins[round]);
     if (seen.current === null || seen.current.round !== round) {
       seen.current = { round, ids: new Set(done.map(p => p.id)) };
-      const last = done.sort((a, b) => (b.spunAt?.[round] || 0) - (a.spunAt?.[round] || 0))[0];
-      if (last) { setRot(restRot(last.spins[round])); setShow({ pid: last.id, res: last.spins[round], shown: [true, true, true] }); } else { setShow(null); }
+      const mine = me && me.spins[round];
+      if (mine) setRot(restRot(mine));
+      else { const last = done.sort((a, b) => (b.spunAt?.[round] || 0) - (a.spunAt?.[round] || 0))[0]; setRot(last ? restRot(last.spins[round]) : [0, 0, 0]); }
+      setShow(null);
       return;
     }
     done.forEach(p => { if (!seen.current.ids.has(p.id)) { seen.current.ids.add(p.id); q.current.push({ pid: p.id, res: p.spins[round] }); } });
@@ -184,33 +241,30 @@ function Spin({ ctx }) {
 
   const myTurn = current && current.id === uid && !spinning;
   const spin = () => { if (!myTurn) return; const res = RINGS.map(r => Math.floor(Math.random() * r.items.length)); tone(700, .1, 'triangle', .1); writeMine({ ['spins/' + round]: res, ['spunAt/' + round]: snow() }); };
-  useEffect(() => { const k = e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); spin(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+  useEffect(() => { const k = e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); spin(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   const shownP = show && order.find(p => p.id === show.pid);
-  const mine = me && me.spins[round];
-  const readyN = order.filter(p => p.ready[round]).length;
+  const live = spinning && show && shownP;
+  const pid = live ? show.pid : sel;
+  const p = order.find(x => x.id === pid) || me;
+  const res = live ? show.res : p && p.spins[round];
   const label = spinning ? '• • •' : myTurn ? 'SPIN' : allSpun ? '✓' : 'WAIT';
   return html`<div className="spinGrid">
     <div><${Wheel} rot=${rot} spinning=${spinning} onSpin=${spin} canSpin=${myTurn} label=${label}/>
-      <p className="turn">${spinning && shownP ? html`<b>${shownP.name}</b> is spinning…` : myTurn ? html`<b>Your turn!</b> Hit SPIN or press space.` : current ? html`Up next: <b>${current.name}</b>` : allSpun ? 'Everyone has a challenge. Hit Ready when you are!' : 'Waiting for contestants…'}</p></div>
+      ${myTurn ? html`<div className="yourturn">🎯 It’s your turn! Hit <b>SPIN</b> or press space.</div>`
+        : html`<p className="turn">${live ? html`<b>${shownP.name}</b> is spinning…` : current ? html`Now spinning: <b>${current.name}</b>` : allSpun ? 'Everyone has a challenge!' : 'Waiting for contestants…'}</p>`}</div>
     <div className="console">
-      ${(() => { const live = spinning && show && shownP; const pid = live ? show.pid : sel; const p = order.find(q => q.id === pid) || me; const res = live ? show.res : p && p.spins[round]; const lbl = !p ? '' : p.id === uid ? 'Your challenge' : p.name + '’s challenge';
-        if (!p) return html`<div><h1>Spin the <span>UX Roulette</span></h1><p className="sub">Contestants spin one by one. The host goes first.</p></div>`;
-        return html`<div><div className="lab" style=${{ color: 'var(--gold)', marginBottom: 10 }}>${live ? '🎰 ' + (p.id === uid ? 'You are' : p.name + ' is') + ' spinning…' : lbl}</div>
-          ${res ? html`<${Task} res=${res} shown=${live ? show.shown : [true, true, true]}/>` : html`<div className="notice">${p.id === uid ? 'You haven’t spun yet. Your challenge appears here after your turn.' : p.name + ' hasn’t spun yet.'}</div>`}
-          ${!live && html`<p className="kbd" style=${{ margin: '10px 0 0' }}>Tap a contestant below to see their challenge.</p>`}</div>`; })()}
-      <${Lineup} ctx=${ctx} mode=${allSpun ? 'ready' : 'spin'} sel=${sel} onSel=${id => { setSel(id); tone(800, .04, 'sine', .05); }}/>
-      ${allSpun && me && html`<div className="row">
-        ${me.ready[round] ? html`<span className="chip on">✓ You’re ready</span>` : html`<button className="cta" onClick=${() => { chime(); writeMine({ ['ready/' + round]: true }); }}>I’m ready ✏️</button>`}
-        <span className="kbd">${readyN} of ${order.length} ready</span>
-        ${isOwner && html`<button className="cta red" onClick=${() => { chime(); setGame({ phase: 'sketch', endAt: null, paused: null }); }}>Go to sketch round →</button>`}</div>`}
+      <div><div className="lab" style=${{ color: 'var(--gold)', marginBottom: 10 }}>${live ? '🎰 ' + (p.id === uid ? 'You are' : p.name + ' is') + ' spinning…' : p ? (p.id === uid ? 'Your challenge' : p.name + '’s challenge') : ''}</div>
+        ${res ? html`<${Task} res=${res} shown=${live ? show.shown : [true, true, true]}/>` : html`<div className="notice">${p && p.id === uid ? 'Your challenge appears here after your spin.' : (p ? p.name : 'They') + ' hasn’t spun yet.'}</div>`}</div>
+      <p className="kbd" style=${{ margin: 0 }}>Tap a contestant to see their challenge.</p>
+      <${Lineup} ctx=${ctx} sel=${sel} onSel=${id => { setSel(id); tone(800, .04, 'sine', .05); }}/>
     </div></div>`;
 }
 
 // ---------- round 2: sketch ----------
 function Sketch({ ctx }) {
-  const { game, me, round, isOwner, setGame, order } = ctx;
+  const { game, me, round, isOwner } = ctx;
   const now = useNow(250);
-  const left = game.paused != null ? game.paused : game.endAt ? Math.max(0, Math.ceil((game.endAt - now) / 1000)) : SKETCH;
+  const left = timeLeft(game, now);
   const running = !!game.endAt && left > 0, over = !!game.endAt && left === 0;
   const [flash, setF] = useState({ text: '', n: 0 }); const say = t => setF(f => ({ text: t, n: f.n + 1 }));
   const prev = useRef(left);
@@ -220,31 +274,19 @@ function Sketch({ ctx }) {
     else if (left <= 3 && left > 0 && p !== left) tone(660, .1, 'sine', .08);
     if (p > 0 && left === 0) { fanfare(); applause(); confetti(160); say('Pencils down! 🎉'); } }, [left]);
   const mine = me && me.spins[round];
-  const start = () => { chime(); setGame({ endAt: snow() + SKETCH * 1000, paused: null }); };
-  const pause = () => setGame({ paused: left, endAt: null });
-  const resume = () => setGame({ endAt: snow() + left * 1000, paused: null });
-  const plus = () => game.endAt ? setGame({ endAt: game.endAt + 60000 }) : setGame({ paused: (game.paused ?? SKETCH) + 60 });
-  useEffect(() => { if (!isOwner) return; const k = e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); running ? pause() : game.paused != null ? resume() : !over && start(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   return html`<div className="stage">
     <${RingTimer} left=${left} total=${Math.max(SKETCH, left)} color=${left <= 60 ? '#F43F5E' : '#FFC547'}>
       <div className="lab" style=${{ color: '#E3B9B0' }}>${over ? 'Time!' : running ? 'Sketching' : game.paused != null ? 'Paused' : 'Get ready'}</div><div className="big">${fmt(left)}</div></${RingTimer}>
     <div className="console">
       <h1>6-minute <span>sketch</span></h1>
-      <p className="sub">${running ? 'One challenge, one big idea. Work however you like.' : over ? 'Pencils down! Get ready to share.' : isOwner ? 'Everyone has their task. Start the clock when the team is set.' : 'The host will start the clock in a moment.'}</p>
-      ${mine ? html`<${Task} res=${mine}/>` : html`<div className="notice">You don’t have a challenge this round. Watch and cheer, or ask the host for a new round.</div>`}
-      ${isOwner && html`<div className="row host">
-        ${!game.endAt && game.paused == null && !over ? html`<button className="cta" onClick=${start}>▶ Start the 6 minutes for everyone</button>`
-          : running ? html`<button className="cta" onClick=${pause}>⏸ Pause</button>` : game.paused != null ? html`<button className="cta" onClick=${resume}>▶ Resume</button>` : null}
-        ${!over && html`<button className="ghost" onClick=${plus}>+1 min</button>`}
-        ${(game.endAt || game.paused != null) && html`<button className="ghost" onClick=${() => setGame({ endAt: null, paused: null })}>↺ Reset clock</button>`}
-        <button className="cta red" onClick=${() => setGame({ phase: 'share', sharer: 0 })}>Go to share →</button>
-        <span className="kbd">👑 Only you see these controls</span></div>`}
+      <p className="sub">${running ? 'One challenge, one big idea. Work however you like.' : over ? 'Pencils down! Get ready to share.' : isOwner ? 'Start the clock from the host bar when the team is set.' : 'The host will start the clock in a moment.'}</p>
+      ${mine ? html`<${Task} res=${mine}/>` : html`<div className="notice">You don’t have a challenge this round. Watch and cheer!</div>`}
     </div><${Flash} f=${flash}/></div>`;
 }
 
 // ---------- round 3: share ----------
 function Share({ ctx }) {
-  const { game, order, round, isOwner, setGame, uid } = ctx;
+  const { game, order, round, uid, react, online } = ctx;
   const s = Math.min(Math.max(0, game.sharer || 0), Math.max(0, order.length - 1));
   const p = order[s];
   const prevS = useRef(s);
@@ -254,19 +296,19 @@ function Share({ ctx }) {
     <div className="console">
       <div className="lab" style=${{ color: 'var(--gold)' }}>Now on stage · ${s + 1} of ${order.length}</div>
       <div className="presenter" style=${{ color: AV[s % AV.length] }}>${p.name}${p.id === uid ? ' (you!)' : ''}</div>
-      <p className="sub">Unmute on Teams and walk us through your solution, and why you made those decisions. No time limit.</p>
-      <div className="chips">${order.map((q, k) => html`<button key=${q.id} className=${'chip' + (k === s ? ' on' : k < s ? ' past' : '')} disabled=${!isOwner} onClick=${() => isOwner && setGame({ sharer: k })}><${Av} p=${q} i=${k}/>${q.name}</button>`)}</div>
-      ${isOwner && html`<div className="row host"><button className="ghost" disabled=${s === 0} onClick=${() => setGame({ sharer: s - 1 })}>← Back</button>
-        ${s < order.length - 1 ? html`<button className="cta" onClick=${() => setGame({ sharer: s + 1 })}>Next contestant →</button>` : html`<button className="cta red" onClick=${() => setGame({ phase: 'awards', reveal: null })}>Go to awards →</button>`}</div>`}
+      <p className="sub">${p.id === uid ? 'You’re on! Unmute on Teams and walk us through your solution and why you made those decisions.' : 'Listen in on Teams, and cheer with the reactions below.'}</p>
+      <${ReactBar} react=${react}/>
+      <div className="chips">${order.map((q, k) => html`<span key=${q.id} className=${'chip' + (k === s ? ' on' : k < s ? ' past' : '')}><${Av} p=${q} i=${k} on=${!!online[q.id]}/>${q.name}</span>`)}</div>
     </div>
     <div>${p.spins[round] ? html`<${Task} res=${p.spins[round]}/>` : html`<div className="notice">${p.name} didn’t spin this round.</div>`}</div>
   </div>`;
 }
 
 // ---------- round 4: awards ----------
+const normPicks = v => (v && v.picks && typeof v.picks === 'object' && !Array.isArray(v.picks) ? v.picks : {});
 function winnersOf(order, votes, round) {
   const ids = order.map(p => p.id), tally = AWARDS.map(() => ({}));
-  votes.filter(v => v.r === round && ids.includes(v.id)).forEach(v => (Array.isArray(v.picks) ? v.picks : []).slice(0, 3).forEach(k => { if (k && Number.isInteger(k.a) && k.a >= 0 && k.a < AWARDS.length && ids.includes(k.p) && k.p !== v.id) tally[k.a][k.p] = (tally[k.a][k.p] || 0) + 1; }));
+  votes.filter(v => v.r === round && ids.includes(v.id)).forEach(v => { const pk = normPicks(v); AWARDS.forEach((_, a) => { const p = pk[pickKey(a)]; if (ids.includes(p) && p !== v.id) tally[a][p] = (tally[a][p] || 0) + 1; }); });
   const best = a => Math.max(0, ...Object.values(tally[a]));
   const seq = AWARDS.map((_, a) => a).sort((x, y) => best(y) - best(x) || x - y), taken = new Set(), w = AWARDS.map(() => null);
   seq.forEach(a => { const c = ids.filter(id => tally[a][id] > 0 && !taken.has(id)).sort((x, y) => tally[a][y] - tally[a][x] || ids.indexOf(x) - ids.indexOf(y)); if (c.length) { w[a] = c[0]; taken.add(c[0]); } });
@@ -274,36 +316,102 @@ function winnersOf(order, votes, round) {
 }
 
 function Awards({ ctx }) {
-  const { order, votes, round, uid, isOwner, setGame, game, writeVote } = ctx;
+  const { order, votes, round, uid, isOwner, game, writeVote, online, react } = ctx;
   const mineDoc = votes.find(v => v.id === uid && v.r === round);
-  const [picks, setPicks] = useState(() => (mineDoc && Array.isArray(mineDoc.picks) ? mineDoc.picks : []));
-  const toggle = (a, p) => { const has = picks.some(k => k.a === a && k.p === p); const next = has ? picks.filter(k => !(k.a === a && k.p === p)) : picks.length < 3 ? [...picks, { a, p }] : picks; if (next === picks) { tone(200, .12, 'sawtooth', .05); return; } setPicks(next); tone(has ? 500 : 900, .06, 'sine', .08); writeVote({ r: round, picks: next }); };
-  const voted = order.filter(p => votes.some(v => v.id === p.id && v.r === round && Array.isArray(v.picks) && v.picks.length)).length;
+  const [picks, setPicks] = useState(() => ({ ...normPicks(mineDoc) }));
+  const [step, setStep] = useState(() => (mineDoc && mineDoc.done ? AWARDS.length : 0));
+  const others = order.filter(p => p.id !== uid);
+  const choose = (a, pid) => { const next = { ...picks }; if (next[pickKey(a)] === pid) delete next[pickKey(a)]; else next[pickKey(a)] = pid; setPicks(next); tone(900, .06, 'sine', .08); writeVote({ r: round, picks: next, done: false }); if (next[pickKey(a)] && a < AWARDS.length - 1) setTimeout(() => setStep(st => st === a ? a + 1 : st), 450); };
+  const finish = () => { writeVote({ r: round, picks, done: true }); setStep(AWARDS.length); chime(); };
+  const voted = new Set(votes.filter(v => v.r === round && v.done).map(v => v.id));
   const winners = useMemo(() => winnersOf(order, votes, round), [order, votes, round]);
+  const nameOf = id => (order.find(p => p.id === id) || {}).name;
   const rev = game.reveal;
   const [shown, setShown] = useState(false);
   useEffect(() => { if (rev == null) return; if (rev === -2) { fanfare(); applause(2.4); confetti(220); return; } setShown(false); for (let k = 0; k < 16; k++) tone(140 + Math.random() * 40, .06, 'triangle', .12, k * .1); const t = setTimeout(() => { setShown(true); fanfare(); applause(); confetti(140); }, 1700); return () => clearTimeout(t); }, [rev, game.revealAt]);
-  const nameOf = id => (order.find(p => p.id === id) || {}).name;
   const win = new Set(winners.filter(Boolean));
+  const aw = AWARDS[Math.min(step, AWARDS.length - 1)];
   return html`<div className="awards">
-    <div className="row" style=${{ justifyContent: 'space-between', alignItems: 'flex-end' }}><div><h1>Award <span>ceremony</span></h1>
-      <p className="sub">You have 3 shout-outs. Tap a teammate on any award to give one. No self-votes, and nobody wins twice.</p></div>
-      <div className="row"><span className="chip">${3 - picks.length} shout-outs left</span><span className="kbd">${voted} of ${order.length} voted</span>
-        ${isOwner && html`<button className="cta" onClick=${() => setGame({ reveal: AWARDS.length - 1, revealAt: snow() })}>🥁 Reveal the winners</button>`}</div></div>
-    <div className="agrid">${AWARDS.map((aw, a) => html`<div key=${a} className="award" style=${{ '--a': aw[3], '--b': aw[4] }}>
-      <div className="top"><div className="e">${aw[0]}</div><h3>${aw[1]}</h3><p>${aw[2]}</p></div>
-      <div className="vote">${order.filter(p => p.id !== uid).map(p => { const on = picks.some(k => k.a === a && k.p === p.id); return html`<button key=${p.id} className=${'pick' + (on ? ' on' : '')} aria-pressed=${on} onClick=${() => toggle(a, p.id)}>${on ? '⭐ ' : ''}${p.name}</button>`; })}</div></div>`)}</div>
+    <div className="row" style=${{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <div><h1>Award <span>ceremony</span></h1><p className="sub">Pick one teammate for each award. Skip any you like. No self-votes.</p></div>
+      <div className="voted"><span className="kbd">Votes in · ${voted.size} of ${order.length}</span><div className="chips">${order.map((p, i) => html`<span key=${p.id} className=${'vav' + (voted.has(p.id) ? ' in' : '')} title=${p.name + (voted.has(p.id) ? ' voted' : ' is voting')}><${Av} p=${p} i=${i}/>${voted.has(p.id) ? html`<i>✓</i>` : null}</span>`)}</div></div>
+    </div>
+    ${step < AWARDS.length ? html`<div className="ballot" style=${{ '--a': aw[3], '--b': aw[4] }}>
+        <div className="bsteps">${AWARDS.map((x, a) => html`<button key=${a} className=${'bs' + (a === step ? ' now' : picks[pickKey(a)] ? ' done' : '')} onClick=${() => setStep(a)} aria-label=${'Award ' + (a + 1) + ': ' + x[1]}>${x[0]}</button>`)}</div>
+        <div className="btop"><span className="be">${aw[0]}</span><div><h2>${aw[1]}</h2><p>${aw[2]}</p></div></div>
+        ${others.length ? html`<div className="bgrid">${others.map(p => { const i = order.indexOf(p); const on = picks[pickKey(step)] === p.id; return html`<button key=${p.id} className=${'bpick' + (on ? ' on' : '')} aria-pressed=${on} onClick=${() => choose(step, p.id)}><${Av} p=${p} i=${i}/><span>${p.name}</span>${on ? html`<b>⭐</b>` : null}</button>`; })}</div>` : html`<div className="notice">Nobody else to vote for yet.</div>`}
+        <div className="row bnav"><button className="ghost" disabled=${step === 0} onClick=${() => setStep(step - 1)}>← Back</button>
+          ${step < AWARDS.length - 1 ? html`<button className="ghost" onClick=${() => setStep(step + 1)}>${picks[pickKey(step)] ? 'Next →' : 'Skip →'}</button>` : null}
+          <button className="cta" onClick=${finish}>Submit my votes ✓</button></div>
+      </div>`
+      : html`<div className="ballot done"><div className="btop"><span className="be">🗳️</span><div><h2>Your votes are in</h2><p>Waiting for the host to reveal the winners.</p></div></div>
+        <div className="chips">${AWARDS.map((x, a) => html`<span key=${a} className="chip">${x[0]} ${nameOf(picks[pickKey(a)]) || 'Skipped'}</span>`)}</div>
+        <div className="row"><button className="ghost" onClick=${() => setStep(0)}>Change my votes</button></div></div>`}
     ${rev != null && html`<div className="overlay">
       ${rev >= 0 ? html`<div className="reveal" key=${rev + '-' + game.revealAt}>
         <div className="e">${AWARDS[rev][0]}</div><h2>${AWARDS[rev][1]}</h2><p className="sub">${AWARDS[rev][2]}</p>
-        <div style=${{ minHeight: 140, display: 'grid', placeItems: 'center', margin: '18px 0' }}>${shown ? html`<div className="winner">${winners[rev] ? nameOf(winners[rev]) : 'No shout-outs yet'}</div>` : html`<div className="drum">and the award goes to…</div>`}</div>
-        ${isOwner ? html`<div className="row" style=${{ justifyContent: 'center' }}><button className="cta" disabled=${!shown} onClick=${() => setGame(rev === 0 ? { reveal: -2 } : { reveal: rev - 1, revealAt: snow() })}>${rev === 0 ? 'Finish ✨' : 'Next award →'}</button><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button></div>` : html`<p className="kbd">The host reveals the next award.</p>`}</div>`
+        <div style=${{ minHeight: 140, display: 'grid', placeItems: 'center', margin: '18px 0' }}>${shown ? html`<div className="winner">${winners[rev] ? nameOf(winners[rev]) : 'No votes for this one'}</div>` : html`<div className="drum">and the award goes to…</div>`}</div>
+        <${ReactBar} react=${react}/>
+        ${isOwner ? null : html`<p className="kbd">The host reveals the next award.</p>`}</div>`
       : html`<div className="reveal"><div className="e">🎬</div><h2>That’s a wrap!</h2>
-        <div className="chips" style=${{ justifyContent: 'center', margin: '18px 0' }}>${AWARDS.map((aw, a) => winners[a] && html`<span key=${a} className="chip on">${aw[0]} ${nameOf(winners[a])}</span>`)}</div>
+        <div className="chips" style=${{ justifyContent: 'center', margin: '18px 0' }}>${AWARDS.map((x, a) => winners[a] && html`<span key=${a} className="chip on">${x[0]} ${nameOf(winners[a])}</span>`)}</div>
         ${order.some(p => !win.has(p.id)) && html`<p className="sub">👏 A big round of applause for ${order.filter(p => !win.has(p.id)).map(p => p.name).join(', ')}. Every idea made the show.</p>`}
-        ${isOwner && html`<div className="row" style=${{ justifyContent: 'center', marginTop: 20 }}><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button></div>`}</div>`}
+        <${ReactBar} react=${react}/></div>`}
     </div>`}
   </div>`;
+}
+
+// ---------- host bar ----------
+function HostBar({ ctx }) {
+  const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions } = ctx;
+  const now = useNow(phase === 'sketch' ? 250 : 5000);
+  const [sure, setSure] = useState('');
+  const ask = (k, fn) => { if (sure === k) { setSure(''); fn(); } else { setSure(k); setTimeout(() => setSure(s => s === k ? '' : s), 4000); } };
+  const left = timeLeft(game, now), over = !!game.endAt && left === 0, running = !!game.endAt && left > 0;
+  const voted = votes.filter(v => v.r === round && v.done).length;
+  let main = null;
+  if (phase === 'lobby') main = html`<span className="hb-info">${order.length} in the studio</span><button className="cta red" disabled=${!order.length} onClick=${() => { chime(); setGame({ phase: 'play' }); }}>Start the show 🎬</button>`;
+  else if (phase === 'play') main = html`${current ? html`<span className="hb-info">Now: <b>${current.name}</b></span>
+      <button className="ghost" onClick=${() => spinFor(current.id)}>🎰 Spin for ${current.name}</button><button className="ghost" onClick=${() => skipFor(current.id)}>⏭ Skip</button>` : html`<span className="hb-info">Everyone has a challenge ✓</span>`}
+    <button className="cta red" onClick=${() => allSpun ? (chime(), setGame({ phase: 'sketch', endAt: null, paused: null })) : ask('sk', () => setGame({ phase: 'sketch', endAt: null, paused: null }))}>${sure === 'sk' ? 'Not everyone spun. Go anyway?' : 'Go to sketch →'}</button>`;
+  else if (phase === 'sketch') main = html`<span className="hb-info big">${fmt(left)}</span>
+    ${!game.endAt && game.paused == null ? html`<button className="cta" onClick=${() => { chime(); setGame({ endAt: snow() + SKETCH * 1000, paused: null }); }}>▶ Start the 6 minutes</button>`
+      : running ? html`<button className="cta" onClick=${() => setGame({ paused: left, endAt: null })}>⏸ Pause</button>` : game.paused != null ? html`<button className="cta" onClick=${() => setGame({ endAt: snow() + left * 1000, paused: null })}>▶ Resume</button>` : null}
+    ${!over ? html`<button className="ghost" onClick=${() => game.endAt ? setGame({ endAt: game.endAt + 60000 }) : setGame({ paused: (game.paused ?? SKETCH) + 60 })}>+1 min</button>` : null}
+    ${game.endAt || game.paused != null ? html`<button className="ghost" onClick=${() => ask('rs', () => setGame({ endAt: null, paused: null }))}>${sure === 'rs' ? 'Reset the clock?' : '↺ Reset'}</button>` : null}
+    <button className="cta red" onClick=${() => over ? setGame({ phase: 'share', sharer: 0 }) : ask('sh', () => setGame({ phase: 'share', sharer: 0 }))}>${sure === 'sh' ? 'Time isn’t up. Go anyway?' : 'Go to share →'}</button>`;
+  else if (phase === 'share') { const s = Math.min(game.sharer || 0, Math.max(0, order.length - 1)); main = html`<span className="hb-info">On stage: <b>${order[s] ? order[s].name : '-'}</b> (${s + 1}/${order.length})</span>
+    <button className="ghost" disabled=${s === 0} onClick=${() => setGame({ sharer: s - 1 })}>← Back</button>
+    ${s < order.length - 1 ? html`<button className="cta" onClick=${() => setGame({ sharer: s + 1 })}>Next contestant →</button>` : html`<button className="cta red" onClick=${() => setGame({ phase: 'awards', reveal: null })}>Go to awards →</button>`}`; }
+  else if (phase === 'awards') { const rev = game.reveal; main = rev == null ? html`<span className="hb-info">Votes in: <b>${voted} of ${order.length}</b></span>
+      <button className="cta red" onClick=${() => voted === order.length ? setGame({ reveal: AWARDS.length - 1, revealAt: snow() }) : ask('rv', () => setGame({ reveal: AWARDS.length - 1, revealAt: snow() }))}>${sure === 'rv' ? 'Not everyone voted. Reveal anyway?' : '🥁 Reveal the winners'}</button>`
+    : rev >= 0 ? html`<span className="hb-info">Award ${AWARDS.length - rev} of ${AWARDS.length}</span><button className="cta" onClick=${() => setGame(rev === 0 ? { reveal: -2 } : { reveal: rev - 1, revealAt: snow() })}>${rev === 0 ? 'Finish ✨' : 'Next award →'}</button><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`
+    : html`<span className="hb-info">That’s a wrap 🎬</span><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`; }
+  return html`<div className="hostbar" role="region" aria-label="Host controls"><span className="hb-tag">👑 Host</span>${main}
+    <span className="hb-sp"></span>
+    <button className="ghost sm" onClick=${invite}>${copied ? '✓ Copied' : '🔗 Invite link'}</button>
+    <button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button></div>`;
+}
+
+function StatusBar({ ctx }) {
+  const { phase, game, allSpun, votes, round, uid, current } = ctx;
+  let t = '';
+  if (phase === 'lobby') t = '⏳ Waiting for the host to start the show…';
+  else if (phase === 'play' && allSpun) t = '⏳ Everyone has a challenge. The host will start the sketch round.';
+  else if (phase === 'play' && current && current.id !== uid) t = `🎰 Watching ${current.name} spin…`;
+  else if (phase === 'sketch' && !game.endAt && game.paused == null) t = '⏳ The host will start the clock in a moment.';
+  else if (phase === 'sketch' && game.paused != null) t = '⏸ The host paused the clock.';
+  else if (phase === 'awards' && game.reveal == null && votes.some(v => v.id === uid && v.r === round && v.done)) t = '🥁 Waiting for the host to reveal the winners…';
+  return t ? html`<div className="statusbar">${t}</div>` : null;
+}
+
+// ---------- stepper ----------
+function Stepper({ phase, isOwner, go }) {
+  const at = PHASES.findIndex(([k]) => k === phase);
+  return html`<nav className="stepper" aria-label="Game rounds">${PHASES.map(([k, l], i) => html`<${React.Fragment} key=${k}>
+    ${i > 0 ? html`<span className=${'seg' + (i <= at ? ' done' : '')}></span>` : null}
+    <button className=${'stp' + (i < at ? ' done' : i === at ? ' now' : '')} aria-current=${i === at ? 'step' : undefined} disabled=${!isOwner} title=${isOwner ? 'Go to ' + l : i === at ? 'You are here' : 'The host moves the game'} onClick=${() => isOwner && go(k)}>
+      <span className="dot">${i < at ? '✓' : i + 1}</span><span className="sl">${l}${i === at ? html`<small>now</small>` : null}</span></button></${React.Fragment}>`)}</nav>`;
 }
 
 // ---------- live cursors ----------
@@ -328,63 +436,92 @@ function MyCursor({ name, color }) {
     <span className="tag" style=${{ background: color }}>${name} (you)</span></div></div>`;
 }
 
-// ---------- stepper ----------
-function Stepper({ phase, isOwner, go }) {
-  const at = PHASES.findIndex(([k]) => k === phase);
-  return html`<nav className="stepper" aria-label="Game rounds">${PHASES.map(([k, l], i) => html`<${React.Fragment} key=${k}>
-    ${i > 0 && html`<span className=${'seg' + (i <= at ? ' done' : '')}></span>`}
-    <button className=${'stp' + (i < at ? ' done' : i === at ? ' now' : '')} aria-current=${i === at ? 'step' : undefined} disabled=${!isOwner} onClick=${() => isOwner && go(k)}>
-      <span className="dot">${i < at ? '✓' : i + 1}</span><span className="sl">${l}</span></button></${React.Fragment}>`)}</nav>`;
-}
+
 
 // ---------- app ----------
 function App() {
   const [conn, setConn] = useState('loading');
-  const [uid, setUid] = useState(null), [isOwner, setOwner] = useState(false), [hostErr, setHostErr] = useState(false), [copied, setCopied] = useState(false);
+  const [uid, setUid] = useState(null), [hostErr, setHostErr] = useState(false), [copied, setCopied] = useState(false);
   const [game, setGameS] = useState({}), [players, setPlayers] = useState([]), [votes, setVotes] = useState([]);
-  const [confirmNew, setConfirmNew] = useState(false), [pLoaded, setPLoaded] = useState(false), [cursors, setCursors] = useState([]);
-  const dbRef = useRef(null), gameRef = useRef(game), gotGame = useRef(false);
+  const [pLoaded, setPLoaded] = useState(false), [cursors, setCursors] = useState([]), [online, setOnline] = useState({}), [floats, setFloats] = useState([]);
+  const dbRef = useRef(null), gameRef = useRef(game), gotGame = useRef(false), claimRef = useRef(null), orderRef = useRef([]);
   gameRef.current = game;
-  const readOnly = false;
   const base = 'rooms/' + ROOM + '/';
 
   useEffect(() => {
     if (!firebaseConfig || !firebaseConfig.apiKey || /PASTE/.test(firebaseConfig.apiKey)) { setConn('setup'); return; }
     let unsubs = [];
     const timer = setTimeout(() => setConn(c => c === 'loading' ? 'slow' : c), 10000);
+    const t0 = Date.now();
     try {
       const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getDatabase(app);
       dbRef.current = db;
       unsubs.push(onValue(ref(db, '.info/serverTimeOffset'), s => { offset = Number(s.val()) || 0; }));
-      unsubs.push(onAuthStateChanged(auth, async user => {
+      unsubs.push(onAuthStateChanged(auth, user => {
         if (!user) return;
         const id = user.uid; setUid(id);
         const key = new URLSearchParams(location.search).get('host');
-        if (key) { try { await set(ref(db, base + 'hosts/' + id), key); setHostErr(false); } catch (e) { setHostErr(true); } }
-        unsubs.push(onValue(ref(db, base + 'hosts/' + id), s => setOwner(s.exists())));
+        if (key) claimRef.current = key;
+        const oref = ref(db, base + 'online/' + id);
+        unsubs.push(onValue(ref(db, '.info/connected'), s => { if (s.val()) { onDisconnect(oref).remove().catch(() => {}); set(oref, true).catch(() => {}); } }));
+        onDisconnect(ref(db, base + 'cursors/' + id)).remove().catch(() => {});
         unsubs.push(onValue(ref(db, base + 'game'), s => { gotGame.current = true; clearTimeout(timer); setConn('on'); setGameS(s.val() || {}); }, () => setConn('off')));
-        unsubs.push(onValue(ref(db, base + 'players'), s => (setPLoaded(true), setPlayers)(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k })))));
-        const cref = ref(db, base + 'cursors/' + id); onDisconnect(cref).remove().catch(() => {});
-        unsubs.push(onValue(ref(db, base + 'cursors'), s => setCursors(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k }))), () => {}));
+        unsubs.push(onValue(ref(db, base + 'players'), s => { setPLoaded(true); setPlayers(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k }))); }));
         unsubs.push(onValue(ref(db, base + 'votes'), s => setVotes(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k })))));
+        unsubs.push(onValue(ref(db, base + 'online'), s => setOnline(s.val() || {}), () => {}));
+        unsubs.push(onValue(ref(db, base + 'cursors'), s => setCursors(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k }))), () => {}));
+        unsubs.push(onChildAdded(query(ref(db, base + 'reactions'), limitToLast(12)), s => {
+          const v = s.val() || {}; if (!REACTS.includes(v.e) || (Number(v.t) || 0) < t0 + offset - 2000) return;
+          const ord = orderRef.current, i = ord.findIndex(p => p.id === v.by); if (i < 0) return;
+          const f = { k: s.key, e: v.e, n: ord[i].name, c: AV[i % AV.length], x: 8 + Math.random() * 84 };
+          setFloats(l => [...l.slice(-24), f]); setTimeout(() => setFloats(l => l.filter(x => x.k !== f.k)), 3200);
+        }, () => {}));
       }));
       signInAnonymously(auth).catch(() => { clearTimeout(timer); setConn('off'); });
     } catch (e) { clearTimeout(timer); setConn('off'); }
     return () => { clearTimeout(timer); unsubs.forEach(u => { try { u(); } catch (e) {} }); };
   }, []);
 
-  // host claims the admin seat
-  useEffect(() => { if (conn === 'on' && isOwner && uid && game.admin !== uid) safe(update(ref(dbRef.current, base + 'game'), { admin: uid, round: Number.isInteger(game.round) ? game.round : 1, phase: game.phase || 'play' })); }, [conn, isOwner, uid, game.admin]);
+  const isOwner = !!uid && game.admin === uid;
+  const claim = async code => {
+    const db = dbRef.current;
+    await set(ref(db, base + 'hosts/' + uid), code);
+    await set(ref(db, base + 'game/admin'), uid);
+    const g = gameRef.current;
+    await update(ref(db, base + 'game'), { round: Number.isInteger(g.round) ? g.round : 1, phase: g.phase || 'lobby' });
+  };
+  useEffect(() => { if (conn !== 'on' || !uid || !claimRef.current) return; const code = claimRef.current; claimRef.current = null; claim(code).then(() => setHostErr(false), () => setHostErr(true)); }, [conn, uid]);
 
   const setGame = patch => { if (!isOwner) return; const next = { ...gameRef.current, ...patch }; Object.keys(next).forEach(k => next[k] == null && delete next[k]); gameRef.current = next; setGameS(next); safe(update(ref(dbRef.current, base + 'game'), patch)); };
   const writeMine = patch => safe(update(ref(dbRef.current, base + 'players/' + uid), patch));
   const writeVote = data => safe(set(ref(dbRef.current, base + 'votes/' + uid), data));
   const join = async name => { await set(ref(dbRef.current, base + 'players/' + uid), { name: clean(name), joinedAt: snow() }); };
+  const rename = name => { try { localStorage.setItem('uxr-name', name); } catch (e) {} writeMine({ name }); toast('✎ You’re now ' + name); };
   const kick = id => { safe(remove(ref(dbRef.current, base + 'players/' + id))); safe(remove(ref(dbRef.current, base + 'votes/' + id))); };
-  const hostLogin = async c => { try { await set(ref(dbRef.current, base + 'hosts/' + uid), c); setOwner(true); return true; } catch (e) { return false; } };
+  const hostLogin = async c => { try { await claim(c); return true; } catch (e) { return false; } };
   const invite = async () => { const url = location.origin + location.pathname; try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { window.prompt('Copy this invite link:', url); } };
+  const lastReact = useRef(0);
+  const react = e => { const n = Date.now(); if (n - lastReact.current < 350) return; lastReact.current = n; safe(push(ref(dbRef.current, base + 'reactions'), { by: uid, e, t: snow() })); };
+  const clearReactions = () => safe(remove(ref(dbRef.current, base + 'reactions')));
 
-  const joined = !!(uid && players.some(p => p.id === uid));
+  const round = Number.isInteger(game.round) ? game.round : 1;
+  const order = useMemo(() => {
+    const ps = players.map(p => ({ id: p.id, name: clean(p.name), joinedAt: Number(p.joinedAt) || 0, isAdmin: p.id === game.admin,
+      spins: Object.fromEntries(Object.entries(p.spins || {}).map(([k, r]) => [k, resOf(r)]).filter(([, r]) => okRes(r))), spunAt: p.spunAt || {}, skip: p.skip || {} }));
+    return ps.sort((a, b) => (b.isAdmin - a.isAdmin) || a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+  }, [players, game.admin]);
+  orderRef.current = order;
+  const me = order.find(p => p.id === uid);
+  const pending = order.filter(p => !p.spins[round] && !p.skip[round]);
+  const current = pending[0], next = pending[1];
+  const allSpun = order.length > 0 && !current;
+  const phase = PHASES.some(([k]) => k === game.phase) ? game.phase : 'lobby';
+  const spinFor = id => { const res = RINGS.map(r => Math.floor(Math.random() * r.items.length)); safe(update(ref(dbRef.current, base + 'players/' + id), { ['spins/' + round]: res, ['spunAt/' + round]: snow() })); };
+  const skipFor = id => safe(update(ref(dbRef.current, base + 'players/' + id), { ['skip/' + round]: true }));
+  const newRound = () => setGame({ round: round + 1, phase: 'play', endAt: null, paused: null, sharer: 0, reveal: null });
+
+  // broadcast my cursor
+  const joined = !!me;
   useEffect(() => {
     if (!joined || !dbRef.current) return;
     const cref = ref(dbRef.current, base + 'cursors/' + uid);
@@ -396,39 +533,49 @@ function App() {
     return () => { removeEventListener('pointermove', mv); document.removeEventListener('mouseleave', out); if (timer) clearTimeout(timer); remove(cref).catch(() => {}); };
   }, [joined, uid]);
 
-  const round = Number.isInteger(game.round) ? game.round : 1;
-  const order = useMemo(() => {
-    const ps = players.map(p => ({ id: p.id, name: clean(p.name), joinedAt: Number(p.joinedAt) || 0, isAdmin: p.id === game.admin,
-      spins: Object.fromEntries(Object.entries(p.spins || {}).map(([k, r]) => [k, resOf(r)]).filter(([, r]) => okRes(r))), spunAt: p.spunAt || {}, ready: p.ready || {} }));
-    return ps.sort((a, b) => (b.isAdmin - a.isAdmin) || a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
-  }, [players, game.admin]);
-  const me = order.find(p => p.id === uid);
-  const current = order.find(p => !p.spins[round]);
-  const allSpun = order.length > 0 && !current;
-  const phase = PHASES.some(([k]) => k === game.phase) ? game.phase : 'play';
-  const ctx = { game, order, votes, uid, isOwner, me, round, current, allSpun, setGame, writeMine, writeVote, join, kick, readOnly, hostLogin };
+  // toasts for what happens in the room
+  const prev = useRef(null);
+  useEffect(() => {
+    if (conn !== 'on' || !pLoaded) return;
+    const p = prev.current, ids = new Set(order.map(x => x.id));
+    const myTurn = phase === 'play' && current && current.id === uid;
+    if (p) {
+      if (joined) order.forEach(x => { if (!p.ids.has(x.id) && x.id !== uid) toast('👋 ' + x.name + ' joined the show'); });
+      if (p.phase !== phase && p.joined) toast({ lobby: '🚪 Back to the waiting room', play: '🎰 The spin round has started!', sketch: '✏️ Sketch round! The host will start the clock.', share: '🎤 Share round: time to present', awards: '🏆 Award ceremony! Cast your votes.' }[phase]);
+      if (myTurn && !p.myTurn) { toast('🎯 Your turn to spin!'); chime(); }
+      if (phase === 'sketch' && game.endAt && !p.endAt && game.paused == null && p.paused == null) toast('⏱️ The clock is running: 6 minutes!');
+      if (p.joined && !joined) toast('The host removed you from the game.');
+      if (!p.isOwner && isOwner) toast('👑 You’re the host now.');
+      if (p.isOwner && !isOwner) toast('👑 Someone else took the host seat.');
+    }
+    prev.current = { ids, phase, myTurn, endAt: game.endAt, paused: game.paused, joined, isOwner };
+  }, [conn, pLoaded, order, phase, current, game.endAt, game.paused, joined, isOwner]);
 
-  const newRound = () => { if (!confirmNew) { setConfirmNew(true); setTimeout(() => setConfirmNew(false), 4000); return; } setConfirmNew(false); setGame({ round: round + 1, phase: 'play', endAt: null, paused: null, sharer: 0, reveal: null }); };
+  const ctx = { game, order, votes, uid, isOwner, me, round, current, next, allSpun, setGame, writeMine, writeVote, join, kick, hostLogin, online, react, spinFor, skipFor, newRound, invite, copied, phase, clearReactions };
+  const go = k => setGame(k === 'awards' ? { phase: k, reveal: null } : k === 'share' ? { phase: k, sharer: 0 } : { phase: k });
+  const onlineN = order.filter(p => online[p.id]).length;
 
   let body;
   if (conn === 'loading') body = html`<div className="lobby"><div className="drum">Warming up the studio…</div></div>`;
-  else if (conn === 'setup') body = html`<div className="lobby"><div className="notice big2">Almost there! Paste your Firebase settings into <b>config.js</b> (see README.md), then reload.</div></div>`;
-  else if (conn === 'off') body = html`<div className="lobby"><div className="notice big2">Can’t reach the game server. Check that Anonymous sign-in and the Realtime Database are turned on in Firebase, then reload.</div></div>`;
-  else if (conn === 'slow' && !gotGame.current) body = html`<div className="lobby"><div className="notice big2">The studio can’t be reached yet. Check your connection; the game appears as soon as it connects.</div></div>`;
+  else if (conn === 'setup') body = html`<div className="lobby"><div className="notice big2">Almost there! Paste your Firebase settings into config.js (see README.md), then reload.</div></div>`;
+  else if (conn === 'off') body = html`<div className="lobby"><div className="notice big2">Can’t reach the game server. Check your connection, then reload.</div></div>`;
+  else if (conn === 'slow' && !gotGame.current) body = html`<div className="lobby"><div className="notice big2">The studio can’t be reached yet. The game appears as soon as it connects.</div></div>`;
   else if (!pLoaded) body = html`<div className="lobby"><div className="drum">Warming up the studio…</div></div>`;
-  else if (!me) body = html`<${Lobby} ctx=${ctx}/>`;
-  else body = html`${phase === 'play' ? html`<${Spin} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} ctx=${ctx}/>`}`;
+  else if (!me) body = html`<${Join} ctx=${ctx}/>`;
+  else body = phase === 'lobby' ? html`<${Lobby} ctx=${ctx}/>` : phase === 'play' ? html`<${Spin} key=${'spin' + round} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} key=${'aw' + round} ctx=${ctx}/>`;
 
   return html`<${React.Fragment}>
     <header><div className="logo"><i></i>UX ROULETTE</div>
-      ${me && html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${k => setGame(k === 'awards' ? { phase: k, reveal: null } : k === 'share' ? { phase: k, sharer: 0 } : { phase: k })}/>`}
-      ${hostErr && html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>`}
-      ${me && html`<div className="row">${isOwner && html`<button className="ghost" onClick=${invite}>${copied ? '✓ Link copied' : '🔗 Copy invite link'}</button><button className="ghost" onClick=${newRound}>${confirmNew ? 'Sure? Click again' : '🔄 New round'}</button>`}
-        <span className="chip"><${Av} p=${me} i=${order.indexOf(me)}/>${me.name}${isOwner ? ' 👑' : ''}</span></div>`}
+      ${me ? html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>` : null}
+      ${hostErr ? html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>` : null}
+      ${me ? html`<div className="row"><span className="kbd online">🟢 ${onlineN} online</span><${MeChip} me=${me} i=${order.indexOf(me)} rename=${rename} online=${!!online[uid]}/></div>` : null}
     </header>
-    <main>${body}</main>
-    ${me && html`<${Cursors} cursors=${cursors} order=${order} uid=${uid}/>`}
-    ${me && html`<${MyCursor} name=${me.name} color=${AV[order.indexOf(me) % AV.length]}/>`}
+    <main className=${me ? 'withbar' : ''}>${body}</main>
+    ${me && isOwner ? html`<${HostBar} ctx=${ctx}/>` : me ? html`<${StatusBar} ctx=${ctx}/>` : null}
+    <${Floaters} items=${floats}/>
+    ${me ? html`<${Cursors} cursors=${cursors} order=${order} uid=${uid}/>` : null}
+    ${me ? html`<${MyCursor} name=${me.name} color=${AV[order.indexOf(me) % AV.length]}/>` : null}
+    <${Toasts}/>
   </${React.Fragment}>`;
 }
 
