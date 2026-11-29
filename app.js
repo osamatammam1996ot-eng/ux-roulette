@@ -30,7 +30,7 @@ const AWARDS = [
   ['🧠','Smartest use of the screen','Made the most of the device it lives on.','#10B981','#2BB6F0'],
   ['😂','Biggest laugh','Made the whole call smile.','#FF7A45','#FFC547'],
 ];
-const AV = ['#E11D48','#F59E0B','#2563EB','#10B981','#D946EF','#FF7A45','#14B8A6','#8B6CFF','#F43F5E','#84CC16','#06B6D4','#A855F7'];
+const AV = ['#E11D48','#F59E0B','#2563EB','#10B981','#D946EF','#06B6D4','#8B5CF6','#84CC16','#F97316','#EC4899','#0D9488','#64748B'];
 const PHASES = [['play','Spin'],['sketch','Sketch'],['share','Share'],['awards','Awards']];
 
 // ---------- sound + confetti ----------
@@ -315,6 +315,19 @@ function Cursors({ cursors, order, uid }) {
       <span className="tag" style=${{ background: col }}>${order[i].name}</span></div>`; })}</div>`;
 }
 
+function MyCursor({ name, color }) {
+  const el = useRef(null);
+  useEffect(() => {
+    const mv = e => { const d = el.current; if (!d) return; d.style.opacity = 1; d.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; };
+    const out = () => { if (el.current) el.current.style.opacity = 0; };
+    addEventListener('pointermove', mv); document.addEventListener('mouseleave', out);
+    return () => { removeEventListener('pointermove', mv); document.removeEventListener('mouseleave', out); };
+  }, []);
+  return html`<div className="cursors mine" aria-hidden="true"><div ref=${el} className="lcur me" style=${{ opacity: 0 }}>
+    <svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 2 L2 20 L7 15 L11 23 L14.5 21.5 L10.5 13.5 L18 13.5 Z" fill=${color} stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <span className="tag" style=${{ background: color }}>${name} (you)</span></div></div>`;
+}
+
 // ---------- stepper ----------
 function Stepper({ phase, isOwner, go }) {
   const at = PHASES.findIndex(([k]) => k === phase);
@@ -415,6 +428,7 @@ function App() {
     </header>
     <main>${body}</main>
     ${me && html`<${Cursors} cursors=${cursors} order=${order} uid=${uid}/>`}
+    ${me && html`<${MyCursor} name=${me.name} color=${AV[order.indexOf(me) % AV.length]}/>`}
   </${React.Fragment}>`;
 }
 
