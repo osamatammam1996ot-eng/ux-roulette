@@ -157,6 +157,22 @@ h1 span{background:linear-gradient(90deg,#FF8BC2,var(--gold));-webkit-background
 .pick:hover{background:rgba(255,255,255,.14)}
 .pick.on{background:var(--gold);color:#2A0812;border-color:transparent}
 @media(max-width:900px){.cover{grid-template-columns:minmax(0,1fr)}.cover .wheelWrap{width:min(100%,46vh)}}
+.stepper{display:flex;align-items:center;margin-inline:auto;flex-wrap:nowrap}
+.stp{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:999px;color:var(--mute);font-weight:700;min-height:44px}
+.stp:disabled{cursor:default}
+.stp .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:400 15px Bungee,sans-serif;border:2px solid rgba(255,220,160,.3);background:rgba(255,255,255,.04);flex:none;transition:.3s}
+.stp.done{color:var(--ink)}
+.stp.done .dot{background:var(--gold);border-color:var(--gold);color:#2A0812;font-family:Outfit,sans-serif;font-weight:900}
+.stp.now{color:#fff}
+.stp.now .dot{background:linear-gradient(135deg,#E11D48,#FF8A3D);border-color:transparent;color:#fff;box-shadow:0 0 0 5px rgba(225,29,72,.25),0 0 22px rgba(255,138,61,.55)}
+.seg{width:clamp(18px,4vw,64px);height:3px;border-radius:2px;background:rgba(255,220,160,.18)}
+.seg.done{background:linear-gradient(90deg,var(--gold),#FF8A3D)}
+.cursors{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.cur{position:absolute;left:0;top:0;transition:transform .12s linear,opacity .4s;will-change:transform}
+.cur.idle{opacity:.35}
+.cur svg{display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.cur .tag{position:absolute;left:16px;top:20px;padding:3px 10px;border-radius:999px;color:#fff;font:700 13px/1.4 Outfit,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+@media(max-width:900px){.stepper{margin-inline:0;order:3;width:100%;justify-content:center}.stp .sl{display:none}}
 @media(max-width:900px){.spinGrid,.stage{grid-template-columns:minmax(0,1fr)}.steps{margin-inline:0;order:3;width:100%;justify-content:center}.beam{display:none}}
 @media(max-width:600px){.res{grid-template-columns:56px minmax(0,1fr)}.res .tools{grid-column:1/-1}.emo{width:56px;height:56px;font-size:30px}.steps button{padding:8px 12px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

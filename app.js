@@ -1,7 +1,7 @@
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getDatabase, ref, onValue, set, update, remove } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { getDatabase, ref, onValue, set, update, remove, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { firebaseConfig, ROOM } from './config.js';
 const { useState, useEffect, useRef, useMemo } = React;
 let offset = 0;
@@ -296,12 +296,30 @@ function Awards({ ctx }) {
   </div>`;
 }
 
+// ---------- live cursors ----------
+function Cursors({ cursors, order, uid }) {
+  const now = useNow(1000);
+  return html`<div className="cursors" aria-hidden="true">${cursors.map(c => { const i = order.findIndex(p => p.id === c.id); if (c.id === uid || i < 0) return null; const x = Number(c.x), y = Number(c.y); if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null; const idle = now - (Number(c.t) || 0) > 8000; const col = AV[i % AV.length];
+    return html`<div key=${c.id} className=${'cur' + (idle ? ' idle' : '')} style=${{ transform: `translate(${x * innerWidth}px, ${y * innerHeight}px)` }}>
+      <svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 2 L2 20 L7 15 L11 23 L14.5 21.5 L10.5 13.5 L18 13.5 Z" fill=${col} stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span className="tag" style=${{ background: col }}>${order[i].name}</span></div>`; })}</div>`;
+}
+
+// ---------- stepper ----------
+function Stepper({ phase, isOwner, go }) {
+  const at = PHASES.findIndex(([k]) => k === phase);
+  return html`<nav className="stepper" aria-label="Game rounds">${PHASES.map(([k, l], i) => html`<${React.Fragment} key=${k}>
+    ${i > 0 && html`<span className=${'seg' + (i <= at ? ' done' : '')}></span>`}
+    <button className=${'stp' + (i < at ? ' done' : i === at ? ' now' : '')} aria-current=${i === at ? 'step' : undefined} disabled=${!isOwner} onClick=${() => isOwner && go(k)}>
+      <span className="dot">${i < at ? '✓' : i + 1}</span><span className="sl">${l}</span></button></${React.Fragment}>`)}</nav>`;
+}
+
 // ---------- app ----------
 function App() {
   const [conn, setConn] = useState('loading');
   const [uid, setUid] = useState(null), [isOwner, setOwner] = useState(false), [hostErr, setHostErr] = useState(false), [copied, setCopied] = useState(false);
   const [game, setGameS] = useState({}), [players, setPlayers] = useState([]), [votes, setVotes] = useState([]);
-  const [confirmNew, setConfirmNew] = useState(false), [pLoaded, setPLoaded] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false), [pLoaded, setPLoaded] = useState(false), [cursors, setCursors] = useState([]);
   const dbRef = useRef(null), gameRef = useRef(game), gotGame = useRef(false);
   gameRef.current = game;
   const readOnly = false;
@@ -323,6 +341,8 @@ function App() {
         unsubs.push(onValue(ref(db, base + 'hosts/' + id), s => setOwner(s.exists())));
         unsubs.push(onValue(ref(db, base + 'game'), s => { gotGame.current = true; clearTimeout(timer); setConn('on'); setGameS(s.val() || {}); }, () => setConn('off')));
         unsubs.push(onValue(ref(db, base + 'players'), s => (setPLoaded(true), setPlayers)(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k })))));
+        const cref = ref(db, base + 'cursors/' + id); onDisconnect(cref).remove().catch(() => {});
+        unsubs.push(onValue(ref(db, base + 'cursors'), s => setCursors(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k }))), () => {}));
         unsubs.push(onValue(ref(db, base + 'votes'), s => setVotes(Object.entries(s.val() || {}).map(([k, v]) => ({ ...(v || {}), id: k })))));
       }));
       signInAnonymously(auth).catch(() => { clearTimeout(timer); setConn('off'); });
@@ -339,6 +359,18 @@ function App() {
   const join = async name => { await set(ref(dbRef.current, base + 'players/' + uid), { name: clean(name), joinedAt: snow() }); };
   const kick = id => { safe(remove(ref(dbRef.current, base + 'players/' + id))); safe(remove(ref(dbRef.current, base + 'votes/' + id))); };
   const invite = async () => { const url = location.origin + location.pathname; try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) { window.prompt('Copy this invite link:', url); } };
+
+  const joined = !!(uid && players.some(p => p.id === uid));
+  useEffect(() => {
+    if (!joined || !dbRef.current) return;
+    const cref = ref(dbRef.current, base + 'cursors/' + uid);
+    let last = 0, pend = null, timer = null;
+    const send = () => { timer = null; last = Date.now(); if (pend) { set(cref, pend).catch(() => {}); pend = null; } };
+    const mv = e => { pend = { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), t: snow() }; if (!timer) timer = setTimeout(send, Math.max(0, 70 - (Date.now() - last))); };
+    const out = () => { remove(cref).catch(() => {}); };
+    addEventListener('pointermove', mv); document.addEventListener('mouseleave', out);
+    return () => { removeEventListener('pointermove', mv); document.removeEventListener('mouseleave', out); if (timer) clearTimeout(timer); remove(cref).catch(() => {}); };
+  }, [joined, uid]);
 
   const round = Number.isInteger(game.round) ? game.round : 1;
   const order = useMemo(() => {
@@ -365,12 +397,13 @@ function App() {
 
   return html`<${React.Fragment}>
     <header><div className="logo"><i></i>UX ROULETTE</div>
-      ${me && html`<nav className="steps" aria-label="Game rounds">${PHASES.map(([k, l], i) => html`<button key=${k} aria-current=${phase === k} disabled=${!isOwner} onClick=${() => isOwner && setGame(k === 'awards' ? { phase: k, reveal: null } : k === 'share' ? { phase: k, sharer: 0 } : { phase: k })}>${i + 1}. ${l}</button>`)}</nav>`}
+      ${me && html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${k => setGame(k === 'awards' ? { phase: k, reveal: null } : k === 'share' ? { phase: k, sharer: 0 } : { phase: k })}/>`}
       ${hostErr && html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>`}
       ${me && html`<div className="row">${isOwner && html`<button className="ghost" onClick=${invite}>${copied ? '✓ Link copied' : '🔗 Copy invite link'}</button><button className="ghost" onClick=${newRound}>${confirmNew ? 'Sure? Click again' : '🔄 New round'}</button>`}
         <span className="chip"><${Av} p=${me} i=${order.indexOf(me)}/>${me.name}${isOwner ? ' 👑' : ''}</span></div>`}
     </header>
     <main>${body}</main>
+    ${me && html`<${Cursors} cursors=${cursors} order=${order} uid=${uid}/>`}
   </${React.Fragment}>`;
 }
 
