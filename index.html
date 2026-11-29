@@ -173,6 +173,14 @@ h1 span{background:linear-gradient(90deg,#FF8BC2,var(--gold));-webkit-background
 .lcur svg{display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
 .lcur .tag{position:absolute;left:16px;top:20px;padding:3px 10px;border-radius:999px;color:#fff;font:700 13px/1.4 Outfit,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 @media(max-width:900px){.stepper{margin-inline:0;order:3;width:100%;justify-content:center}.stp .sl{display:none}}
+.crow.pickable{cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
+.crow.pickable:hover{background:rgba(255,236,200,.12)}
+.crow.sel{border-color:#fff;background:rgba(255,255,255,.14);box-shadow:inset 4px 0 0 var(--gold)}
+.crow:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.linkBtn{justify-self:start;color:var(--mute);text-decoration:underline;font-size:15px;min-height:32px}
+.linkBtn:hover{color:var(--gold)}
+.hostLogin .nameIn{flex:1 1 180px;min-height:48px;font-size:17px}
+.stp:disabled .dot{cursor:default}
 @media(max-width:900px){.spinGrid,.stage{grid-template-columns:minmax(0,1fr)}.steps{margin-inline:0;order:3;width:100%;justify-content:center}.beam{display:none}}
 @media(max-width:600px){.res{grid-template-columns:56px minmax(0,1fr)}.res .tools{grid-column:1/-1}.emo{width:56px;height:56px;font-size:30px}.steps button{padding:8px 12px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -184,6 +192,6 @@ h1 span{background:linear-gradient(90deg,#FF8BC2,var(--gold));-webkit-background
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
