@@ -14,15 +14,20 @@ const RINGS = [
     ['👨‍🍳','A chef in the middle of the dinner rush'],['🔋','A student with 1% battery left'],['👩‍💼','A CEO with 30 seconds between meetings'],['🤲','A user with shaky hands']] },
   { key: 'problem', label: 'Problem', a: '#F59E0B', b: '#C2610C', soft: 'rgba(245,158,11,.22)', items: [
     ['🛒','Reordering last week’s groceries in an app'],['🩺','Booking a doctor’s appointment in a clinic app'],['💸','Sending money to a friend in a banking app'],['📝','Renewing a driving licence on a government portal'],
-    ['🚆','Finding the right train and platform in a transit app'],['🔐','Getting back into an account after forgetting the password'],['📊','Understanding why this month’s electricity bill is so high'],['🔔','Turning off annoying notifications in an app’s settings']] },
+    ['🚆','Finding the right train and platform in a transit app'],['🔐','Getting back into an account after forgetting the password'],['📊','Understanding why this month’s electricity bill is so high'],['🔔','Turning off annoying notifications in an app’s settings'],
+    ['📦','Tracking a late delivery and reaching support'],['🎟️','Picking concert seats together with friends']] },
   { key: 'screen', label: 'Screen', a: '#2563EB', b: '#1E3A8A', soft: 'rgba(37,99,235,.25)', items: [
     ['📱','A mobile app'],['🌐','A mobile website, no app installed'],['📺','A smart TV with a remote'],['📲','A foldable phone, small screen when closed'],
-    ['🚗','A car screen, split with the navigation map'],['💻','A website on a laptop'],['💬','A WhatsApp chatbot'],['📟','A tablet mounted on the wall at home']] },
+    ['🚗','A car screen, split with the navigation map'],['💻','A website on a laptop'],['💬','A WhatsApp chatbot'],['📟','A tablet mounted on the wall at home'],
+    ['📧','An email with buttons inside it'],['🏷️','A QR code on a printed letter']] },
 ];
 const RADII = [[212, 288], [140, 208], [84, 136]];
 const DUR = [4.2, 5.1, 6];
 const DIR = [1, -1, 1];
 const SKETCH = 360;
+const UNIQUE = [false, true, true]; // problem + screen can't repeat within a round
+const takenIn = (order, round, ri, only) => new Set(order.filter(p => p.spins[round] && (!only || only.has(p.id))).map(p => p.spins[round][ri]));
+const pickRes = (order, round) => RINGS.map((r, ri) => { let pool = r.items.map((_, i) => i); if (UNIQUE[ri]) { const t = takenIn(order, round, ri); const free = pool.filter(i => !t.has(i)); if (free.length) pool = free; } return pool[Math.floor(Math.random() * pool.length)]; });
 const AWARDS = [
   ['🦄','Wildest idea','The one nobody saw coming.','#8B6CFF','#C084FC'],
   ['💜','Most user-loving','Our user would hug this.','#D946EF','#FF8BD1'],
@@ -64,7 +69,7 @@ const safe = p => p.catch(e => { console.warn('write failed', e && e.code); if (
 const resOf = r => (Array.isArray(r) ? r : r && typeof r === 'object' ? [r[0], r[1], r[2]] : null);
 
 // ---------- visual pieces ----------
-function Wheel({ rot, spinning, onSpin, canSpin, idle, label }) {
+function Wheel({ rot, spinning, onSpin, canSpin, idle, label, used }) {
   const lights = Array.from({ length: 32 }, (_, i) => P(304, i * 360 / 32));
   return html`<div className=${'wheelWrap' + (spinning ? ' fast' : '') + (idle ? ' idle' : '')}>
     <svg viewBox="0 0 640 640" role="img" aria-label="Triple roulette wheel">
@@ -77,8 +82,8 @@ function Wheel({ rot, spinning, onSpin, canSpin, idle, label }) {
       ${lights.map(([x, y], i) => html`<circle key=${i} className="light" cx=${x} cy=${y} r="6" fill=${i % 2 ? '#FFC547' : '#FFF3C9'} style=${{ animationDelay: (i % 2) * .3 + 's' }}/>`)}
       ${RINGS.map((rg, ri) => { const [r0, r1] = RADII[ri]; const st = 360 / rg.items.length; return html`<g key=${rg.key} style=${{ transform: `rotate(${rot[ri]}deg)`, transformOrigin: '320px 320px', transition: spinning ? `transform ${DUR[ri]}s cubic-bezier(.12,.82,.1,1)` : 'none' }}>
         ${rg.items.map((it, i) => { const a0 = i * st, mid = a0 + st / 2, [x, y] = P((r0 + r1) / 2, mid); return html`<g key=${i}>
-          <path d=${sector(r0, r1, a0, a0 + st)} fill=${i % 2 ? rg.b : rg.a} stroke="rgba(10,7,32,.55)" stroke-width="2"/>
-          <text x=${x} y=${y} text-anchor="middle" dominant-baseline="central" font-size=${[38, 32, 26][ri]} transform=${`rotate(${mid} ${x} ${y})`}>${it[0]}</text></g>`; })}
+          <path d=${sector(r0, r1, a0, a0 + st)} fill=${used && used[ri] && used[ri].has(i) ? (i % 2 ? '#3A2328' : '#46292F') : i % 2 ? rg.b : rg.a} stroke="rgba(10,7,32,.55)" stroke-width="2" style=${{ transition: 'fill .6s' }}/>
+          <text x=${x} y=${y} text-anchor="middle" dominant-baseline="central" font-size=${Math.round([38, 32, 26][ri] * Math.min(1, Math.sqrt(8 / rg.items.length)))} opacity=${used && used[ri] && used[ri].has(i) ? .28 : 1} transform=${`rotate(${mid} ${x} ${y})`}>${it[0]}</text></g>`; })}
       </g>`; })}
       <circle cx="320" cy="320" r="84" fill="none" stroke="rgba(10,7,32,.6)" stroke-width="4"/>
       <g className=${canSpin ? 'hub' : ''} onClick=${canSpin ? onSpin : undefined} role=${canSpin ? 'button' : undefined} aria-label=${canSpin ? 'Spin' : undefined}>
@@ -218,6 +223,7 @@ function Spin({ ctx }) {
   const [spinning, setSpinning] = useState(false);
   const [show, setShow] = useState(null);
   const [sel, setSel] = useState(uid);
+  const [revealed, setRevealed] = useState(() => new Set());
   const seen = useRef(null), q = useRef([]), busy = useRef(false), rotRef = useRef(rot);
   rotRef.current = rot;
   const play = () => {
@@ -230,12 +236,13 @@ function Spin({ ctx }) {
     const maxD = DUR[2] * 1000; let t = 0;
     const tick = () => { if (t > maxD - 250) return; tone(1400 - t / maxD * 700, .03, 'square', .03); const g = 35 + 380 * (t / maxD) ** 2.2; t += g; setTimeout(tick, g); }; tick();
     [0, 1, 2].forEach(i => setTimeout(() => { clunk(); setShow(s => s && { ...s, shown: s.shown.map((v, j) => j === i ? true : v) }); }, DUR[i] * 1000));
-    setTimeout(() => { setSpinning(false); fanfare(); applause(1.4); confetti(pid === uid ? 120 : 50); busy.current = false; setTimeout(play, 900); }, maxD + 100);
+    setTimeout(() => { setSpinning(false); setRevealed(s => new Set([...s, pid])); fanfare(); applause(1.4); confetti(pid === uid ? 120 : 50); busy.current = false; setTimeout(play, 900); }, maxD + 100);
   };
   useEffect(() => {
     const done = order.filter(p => p.spins[round]);
     if (seen.current === null || seen.current.round !== round) {
       seen.current = { round, ids: new Set(done.map(p => p.id)) };
+      setRevealed(new Set(done.map(p => p.id)));
       const mine = me && me.spins[round];
       if (mine) setRot(restRot(mine));
       else { const last = done.sort((a, b) => (b.spunAt?.[round] || 0) - (a.spunAt?.[round] || 0))[0]; setRot(last ? restRot(last.spins[round]) : [0, 0, 0]); }
@@ -247,7 +254,7 @@ function Spin({ ctx }) {
   }, [order, round]);
 
   const myTurn = current && current.id === uid && !spinning;
-  const spin = () => { if (!myTurn) return; const res = RINGS.map(r => Math.floor(Math.random() * r.items.length)); tone(700, .1, 'triangle', .1); writeMine({ ['spins/' + round]: res, ['spunAt/' + round]: snow() }); };
+  const spin = () => { if (!myTurn) return; const res = pickRes(order, round); tone(700, .1, 'triangle', .1); writeMine({ ['spins/' + round]: res, ['spunAt/' + round]: snow() }); };
   useEffect(() => { const k = e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); spin(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   const shownP = show && order.find(p => p.id === show.pid);
   const live = spinning && show && shownP;
@@ -256,7 +263,8 @@ function Spin({ ctx }) {
   const res = live ? show.res : p && p.spins[round];
   const label = spinning ? '• • •' : myTurn ? 'SPIN' : allSpun ? '✓' : 'WAIT';
   return html`<div className="spinGrid">
-    <div><${Wheel} rot=${rot} spinning=${spinning} onSpin=${spin} canSpin=${myTurn} label=${label}/>
+    <div><${Wheel} rot=${rot} spinning=${spinning} onSpin=${spin} canSpin=${myTurn} label=${label} used=${UNIQUE.map((u, ri) => u ? takenIn(order, round, ri, revealed) : null)}/>
+      <p className="kbd legend">Darkened slices on the Problem and Screen rings are taken this round.</p>
       ${myTurn ? html`<div className="yourturn">🎯 It’s your turn! Hit <b>SPIN</b> or press space.</div>`
         : html`<p className="turn">${live ? html`<b>${shownP.name}</b> is spinning…` : current ? html`Now spinning: <b>${current.name}</b>` : allSpun ? 'Everyone has a challenge!' : 'Waiting for contestants…'}</p>`}</div>
     <div className="console">
@@ -527,7 +535,7 @@ function App() {
   const current = pending[0], next = pending[1];
   const allSpun = order.length > 0 && !current;
   const phase = PHASES.some(([k]) => k === game.phase) ? game.phase : 'lobby';
-  const spinFor = id => { const res = RINGS.map(r => Math.floor(Math.random() * r.items.length)); safe(update(ref(dbRef.current, base + 'players/' + id), { ['spins/' + round]: res, ['spunAt/' + round]: snow() })); };
+  const spinFor = id => { const res = pickRes(order, round); safe(update(ref(dbRef.current, base + 'players/' + id), { ['spins/' + round]: res, ['spunAt/' + round]: snow() })); };
   const skipFor = id => safe(update(ref(dbRef.current, base + 'players/' + id), { ['skip/' + round]: true }));
   const resetGame = async () => {
     const db = dbRef.current;

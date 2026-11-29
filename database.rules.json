@@ -31,7 +31,7 @@
                 ".write": "auth != null && (root.child('rooms').child($room).child('game').child('admin').val() === auth.uid || (auth.uid === $uid && !data.exists() && root.child('rooms').child($room).child('game/phase').val() === 'play' && (root.child('rooms').child($room).child('game/round').val() + '') === $r))",
                 ".validate": "newData.hasChildren(['0', '1', '2'])",
                 "$i": {
-                  ".validate": "($i === '0' || $i === '1' || $i === '2') && newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+                  ".validate": "($i === '0' || $i === '1' || $i === '2') && newData.isNumber() && newData.val() >= 0 && newData.val() <= 11"
                 }
               }
             },
