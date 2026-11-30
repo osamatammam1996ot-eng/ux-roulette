@@ -8,6 +8,14 @@ const { useState, useEffect, useRef, useMemo } = React;
 let offset = 0;
 const snow = () => Date.now() + offset;
 const html = htm.bind(React.createElement);
+// ---------- icons: Lucide via Iconify (one consistent set instead of emojis) ----------
+const ICONS = {'⛔':'ban','✕':'x','👑':'crown','✎':'pencil','🕵':'scan-search','✍':'pen-line','🎤':'mic','🎮':'gamepad-2','🎰':'dices','🚨':'siren','🔍':'search','🏆':'trophy','😬':'message-square-warning','🗳':'vote','✏':'pencil','🎯':'target','🎉':'party-popper','✓':'check','⭐':'star','🎬':'clapperboard','👏':'party-popper','🤖':'bot','⏱':'timer','👀':'eye','🔦':'flashlight','🕶':'eye-off','⚡':'zap','😶':'meh','🥇':'medal','🥈':'medal','🥉':'medal','⌨':'keyboard','📋':'clipboard-paste','📝':'notebook-pen','🥁':'drum','↺':'rotate-ccw','✨':'sparkles','👥':'users','⏭':'skip-forward','▶':'play','⏸':'pause','🔄':'refresh-cw','🪑':'armchair','⏳':'hourglass','📊':'bar-chart-3','👋':'hand','🚪':'door-open','🟢':'circle','🔗':'link','☠':'skull','🛒':'shopping-cart','💸':'banknote','🩺':'stethoscope','⚙':'settings','✈':'plane','🔐':'lock-keyhole','💳':'credit-card','🗑':'trash-2','📭':'inbox','🔔':'bell-ring','🧭':'compass','💡':'lightbulb','❤':'heart','🔥':'flame','😂':'laugh','🤯':'brain'};
+const I = (n, cls) => html`<span className=${'ic ic-' + n + (cls ? ' ' + cls : '')} aria-hidden="true"><iconify-icon icon=${'lucide:' + n} width="1em" height="1em"></iconify-icon></span>`;
+const EMO_RE = /(\p{Extended_Pictographic}\uFE0F?|[✓✕✎↺])/u;
+// turns text with known emojis into text + icons; leaves everything else (elements, numbers, unknown emojis) untouched
+const ix = x => { if (Array.isArray(x)) return x.map(ix); if (typeof x !== 'string' || !EMO_RE.test(x)) return x;
+  return x.split(EMO_RE).filter(Boolean).map((part, k) => { const n = ICONS[part.replace('\uFE0F', '')]; return n ? html`<${React.Fragment} key=${k}>${I(n)}<//>` : part; }); };
+
 
 const RINGS = [
   { key: 'user', label: 'User', a: '#E11D48', b: '#9F1239', soft: 'rgba(225,29,72,.25)', items: [
@@ -101,7 +109,7 @@ function Wheel({ rot, spinning, onSpin, canSpin, idle, label, used }) {
 
 function Task({ res, shown = [true, true, true] }) {
   return html`<div className="phases">${RINGS.map((rg, i) => { const it = res && shown[i] ? rg.items[res[i]] : null; return html`<div key=${i + (it ? 'y' : 'n')} className=${'res' + (it ? ' pop' : '')} style=${{ '--c': rg.a, '--cs': rg.soft }}>
-    <div className="emo">${it ? it[0] : '❔'}</div><div><div className="lab">${rg.label}</div><div className="val">${it ? it[1] : 'Spinning…'}</div></div></div>`; })}</div>`;
+    <div className="emo">${ix(it ? it[0] : '❔')}</div><div><div className="lab">${rg.label}</div><div className="val">${it ? it[1] : 'Spinning…'}</div></div></div>`; })}</div>`;
 }
 
 
@@ -124,7 +132,7 @@ const toast = t => toastFn(t);
 function Toasts() {
   const [list, setList] = useState([]);
   useEffect(() => { toastFn = text => { if (!text) return; const id = Math.random(); setList(l => [...l.slice(-2), { id, text }]); setTimeout(() => setList(l => l.filter(t => t.id !== id)), 3600); }; return () => { toastFn = () => {}; }; }, []);
-  return html`<div className="toasts" role="status" aria-live="polite">${list.map(t => html`<div key=${t.id} className="toast">${t.text}</div>`)}</div>`;
+  return html`<div className="toasts" role="status" aria-live="polite">${list.map(t => html`<div key=${t.id} className="toast">${ix(t.text)}</div>`)}</div>`;
 }
 
 // ---------- reactions ----------
@@ -140,7 +148,7 @@ function KickBtn({ p, kick }) {
   const [c, setC] = useState(false);
   useEffect(() => { if (!c) return; const t = setTimeout(() => setC(false), 4000); return () => clearTimeout(t); }, [c]);
   return c ? html`<span className="kick" onClick=${e => e.stopPropagation()}><button className="kyes" onClick=${() => kick(p.id)}>Remove</button><button className="kno" onClick=${() => setC(false)}>Keep</button></span>`
-    : html`<button className="x" title=${'Remove ' + p.name} aria-label=${'Remove ' + p.name} onClick=${e => { e.stopPropagation(); setC(true); }}>✕</button>`;
+    : html`<button className="x" title=${'Remove ' + p.name} aria-label=${'Remove ' + p.name} onClick=${e => { e.stopPropagation(); setC(true); }}>${I('x')}</button>`;
 }
 
 function MeChip({ me, i, rename, online }) {
@@ -148,8 +156,8 @@ function MeChip({ me, i, rename, online }) {
   const save = () => { const n = clean(v); if (n !== me.name) rename(n); setEdit(false); };
   if (edit) return html`<span className="chip mechip"><${Av} p=${me} i=${i}/><input id="rn" className="rename" maxLength="24" value=${v} autoFocus onInput=${e => setV(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEdit(false); }}/>
     <button className="ghost sm" onMouseDown=${e => e.preventDefault()} onClick=${save}>Save</button><button className="ghost sm" onClick=${() => setEdit(false)}>Cancel</button></span>`;
-  return html`<span className="mechip-wrap"><span className="chip mechip"><${Av} p=${me} i=${i} on=${online}/>${me.name}${me.isAdmin ? ' 👑' : ''}</span>
-    <button className="ghost sm editn" onClick=${() => { setV(me.name); setEdit(true); }} aria-label="Edit your name">✎ <span>Edit name</span></button></span>`;
+  return html`<span className="mechip-wrap"><span className="chip mechip"><${Av} p=${me} i=${i} on=${online}/>${me.name}${ix(me.isAdmin ? ' 👑' : '')}</span>
+    <button className="ghost sm editn" onClick=${() => { setV(me.name); setEdit(true); }} aria-label="Edit your name">${I('pencil')} <span>Edit name</span></button></span>`;
 }
 
 // ---------- waiting room (landing page) ----------
@@ -168,17 +176,20 @@ function WaitingRoom({ ctx }) {
   const started = game.phase && game.phase !== 'lobby';
   const crimeMode = game.mode === 'crime', copyMode = game.mode === 'copy';
   const color = AV[order.length % AV.length];
-  return html`<div className="room">
-    <div className="cover">
-      ${crimeMode ? html`<${CaseArt}/>` : copyMode ? html`<${CopyArt}/>` : html`<${Wheel} rot=${[0, 0, 0]} idle=${true} label="UX"/>`}
-      <div className="console join">
+  return html`<div className="room lobby2">
+    <div className="lArt">${crimeMode ? html`<${CaseArt}/>` : copyMode ? html`<${CopyArt}/>` : html`<${Wheel} rot=${[0, 0, 0]} idle=${true} label="UX"/>`}</div>
+    <div className="lInfo">
+      <div className="lHead">
         <div className="onair">● ${started ? (crimeMode ? 'Investigation in progress' : copyMode ? 'Writing in progress' : 'Show in progress') : crimeMode ? 'Case briefing' : copyMode ? 'Editorial meeting' : 'Waiting room'}</div>
-        ${crimeMode ? html`<div className="title">Spot the<br/>UX Crime</div>
+        ${crimeMode ? html`<div className="title">Spot the UX Crime</div>
         <p className="sub">The detective round. ${SCENES.length} app screens hide ${SCENES.reduce((n, x) => n + x.crimes.length, 0)} UX crimes. Pin them before the clock runs out, then see who caught what.</p>`
-        : copyMode ? html`<div className="title">Microcopy<br/>Showdown</div>
+        : copyMode ? html`<div className="title">Microcopy Showdown</div>
         <p className="sub">The writing round. ${PROMPTS.length} pieces of terrible UI text. Rewrite each one in ${WRITE_S} seconds, vote for the best anonymously, and crown the wordsmith.</p>`
-        : html`<div className="title">UX<br/>Roulette</div>
+        : html`<div className="title">UX Roulette</div>
         <p className="sub">The design game show. Spin a user, a problem and a screen, sketch your solution, then win the crowd.</p>`}
+      </div>
+      <div className="lMid">
+        <div className="lCard join">
         ${me ? html`<div className="incard">
             <div className="row"><span className="av big" style=${{ background: AV[order.indexOf(me) % AV.length] }}>${me.name[0].toUpperCase()}</span>
               <div><b className="inname">You’re in, ${me.name}!</b><div className="kbd">${isOwner ? 'You’re the host. Start the show from the host bar below when everyone is here.' : 'Sit tight. The host starts the show when everyone is here.'}</div></div></div>
@@ -188,27 +199,27 @@ function WaitingRoom({ ctx }) {
             <label htmlFor="nm" className="lab" style=${{ color: 'var(--gold)' }}>Take a seat: your name</label>
             <div className="row"><span className="av big" style=${{ background: color }}>${(name.trim()[0] || '?').toUpperCase()}</span>
               <input id="nm" ref=${inp} className="nameIn" maxLength="24" autoComplete="off" placeholder="Type your name" value=${name} onInput=${e => setName(e.target.value)}/>
-              <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : crimeMode ? 'Join the squad 🕵️' : copyMode ? 'Grab a pen ✍️' : 'Join the show 🎤'}</button></div>
+              <button className="cta" disabled=${!name.trim() || busy}>${ix(busy ? 'Joining…' : crimeMode ? 'Join the squad 🕵️' : copyMode ? 'Grab a pen ✍️' : 'Join the show 🎤')}</button></div>
             ${started ? html`<p className="kbd">The show has already started. You’ll join as contestant #${order.length + 1}.</p>` : null}
           </form>`}
-        <div className="upnext">🎮 Up next: <b>${game.mode === 'crime' ? '🕵️ Spot the UX Crime' : game.mode === 'copy' ? '✍️ Microcopy Showdown' : '🎰 UX Roulette'}</b></div>
-        <div className="hostline">${host ? html`<span>👑 Host: <b>${host.name}</b>${host.id === uid ? ' (you)' : ''}</span>` : game.admin ? html`<span>👑 The host is on the way</span>` : html`<span>👑 No host yet</span>`}
+        <div className="upnext">${I('gamepad-2')} Up next: <b>${ix(game.mode === 'crime' ? '🕵️ Spot the UX Crime' : game.mode === 'copy' ? '✍️ Microcopy Showdown' : '🎰 UX Roulette')}</b></div>
+        <div className="hostline">${host ? html`<span>${I('crown')} Host: <b>${host.name}</b>${host.id === uid ? ' (you)' : ''}</span>` : game.admin ? html`<span>${I('crown')} The host is on the way</span>` : html`<span>${I('crown')} No host yet</span>`}
           ${!isOwner ? (hostOpen ? html`<span className="row hostLogin"><input id="hc" className="nameIn" type="password" autoComplete="off" placeholder="Host code" value=${code} onInput=${e => setCode(e.target.value)} onKeyDown=${e => e.key === 'Enter' && (e.preventDefault(), unlock())}/>
-              <button type="button" className="ghost sm" onClick=${unlock}>Unlock 👑</button>${hostMsg ? html`<span className="kbd">${hostMsg}</span>` : null}</span>`
+              <button type="button" className="ghost sm" onClick=${unlock}>Unlock ${I('crown')}</button>${hostMsg ? html`<span className="kbd">${hostMsg}</span>` : null}</span>`
             : html`<button type="button" className="linkBtn" onClick=${() => setHostOpen(true)}>I’m the host</button>`) : null}</div>
+        </div>
+    <div className="howCol"><div className="lab" style=${{ color: 'var(--mute)', marginBottom: 8 }}>How to play</div>${game.mode === 'crime' ? html`<div className="how">${ix([['🚨', 'Crime scene', 'A made-up app screen hides 5 UX crimes.'], ['🔍', 'Search', '45 seconds, 6 pins. These crimes are subtle: read carefully.'], ['🕵️', 'Reveal', 'The host exposes each crime and who caught it.'], ['🏆', 'Score', '+100 per crime, +50 if you found it first, −20 per wrong pin.']].map(([e, t, d]) => html`<div key=${t}><span>${ix(e)}</span><b>${ix(t)}</b><p>${d}</p></div>`))}</div>` : null}
+    ${game.mode === 'copy' ? html`<div className="how">${ix([['😬', 'Bad copy', 'A real-looking screen with terrible UI text.'], ['✍️', 'Rewrite', WRITE_S + ' seconds, ' + COPY_MAX + ' characters. Watch it live in the screen.'], ['🗳️', 'Vote', 'Answers are anonymous. Pick the best one, not your own.'], ['🏆', 'Score', '+100 per vote, +50 for the round winner.']].map(([e, t, d]) => html`<div key=${t}><span>${ix(e)}</span><b>${ix(t)}</b><p>${d}</p></div>`))}</div>` : null}
+    ${game.mode === 'crime' || game.mode === 'copy' ? null : html`<div className="how">${ix([['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${ix(e)}</span><b>${ix(t)}</b><p>${d}</p></div>`))}</div>`}</div>
       </div>
-    </div>
-    <div className="roomLow"><div>
-      <div className="lab" style=${{ color: 'var(--mute)', marginBottom: 8 }}>In the studio · ${order.length}</div>
+      <div className="lPlayers"><div className="lab" style=${{ color: 'var(--mute)', marginBottom: 8 }}>In the studio · ${order.length}</div>
       <div className="seats">${order.map((p, i) => html`<div key=${p.id} className=${'seat' + (online[p.id] ? '' : ' off') + (p.id === uid ? ' me' : '')} style=${{ '--c': AV[i % AV.length] }}>
           <span className="bigav">${p.name[0].toUpperCase()}<i className=${'od' + (online[p.id] ? ' on' : '')}></i></span>
-          <b>${p.name}${p.isAdmin ? ' 👑' : ''}</b><span className="kbd">${p.id === uid ? 'You' : p.isAdmin ? 'Host' : online[p.id] ? 'In the studio' : 'Away'}</span>
+          <b>${p.name}${ix(p.isAdmin ? ' 👑' : '')}</b><span className="kbd">${p.id === uid ? 'You' : p.isAdmin ? 'Host' : online[p.id] ? 'In the studio' : 'Away'}</span>
           ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : null}</div>`)}
         ${order.length ? null : html`<div className="seat empty"><span className="bigav">+</span><b>Nobody yet</b><span className="kbd">Be the first to take a seat</span></div>`}</div>
+      </div>
     </div>
-    <div className="howCol"><div className="lab" style=${{ color: 'var(--mute)', marginBottom: 8 }}>How to play</div>${game.mode === 'crime' ? html`<div className="how">${[['🚨', 'Crime scene', 'A made-up app screen hides 5 UX crimes.'], ['🔍', 'Search', '45 seconds, 6 pins. These crimes are subtle: read carefully.'], ['🕵️', 'Reveal', 'The host exposes each crime and who caught it.'], ['🏆', 'Score', '+100 per crime, +50 if you found it first, −20 per wrong pin.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>` : null}
-    ${game.mode === 'copy' ? html`<div className="how">${[['😬', 'Bad copy', 'A real-looking screen with terrible UI text.'], ['✍️', 'Rewrite', WRITE_S + ' seconds, ' + COPY_MAX + ' characters. Watch it live in the screen.'], ['🗳️', 'Vote', 'Answers are anonymous. Pick the best one, not your own.'], ['🏆', 'Score', '+100 per vote, +50 for the round winner.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>` : null}
-    ${game.mode === 'crime' || game.mode === 'copy' ? null : html`<div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>`}</div></div>
   </div>`;
 }
 
@@ -229,7 +240,7 @@ function Lineup({ ctx, sel, onSel }) {
     return html`<div key=${p.id} className=${'crow pickable' + (cur ? ' cur' : '') + (on ? ' sel' : '') + (online[p.id] ? '' : ' off')} role="button" tabIndex="0" aria-pressed=${on} title=${'Show ' + (me ? 'your' : p.name + '’s') + ' challenge'}
       onClick=${() => onSel(p.id)} onKeyDown=${e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSel(p.id))}>
       <span className="num">${i + 1}</span><${Av} p=${p} i=${i} on=${!!online[p.id]}/>
-      <span className="nm">${p.name}${p.isAdmin ? ' 👑' : ''}${me ? html` <em>(you)</em>` : ''}</span>${status}
+      <span className="nm">${p.name}${ix(p.isAdmin ? ' 👑' : '')}${me ? html` <em>(you)</em>` : ''}</span>${status}
       ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : html`<span></span>`}</div>`; })}</div>`;
 }
 
@@ -282,10 +293,10 @@ function Spin({ ctx }) {
   return html`<div className="spinGrid">
     <div><${Wheel} rot=${rot} spinning=${spinning} onSpin=${spin} canSpin=${myTurn} label=${label} used=${UNIQUE.map((u, ri) => u ? takenIn(order, round, ri, revealed) : null)}/>
       <p className="kbd legend">Darkened slices on the Problem and Screen rings are taken this round.</p>
-      ${myTurn ? html`<div className="yourturn">🎯 It’s your turn! Hit <b>SPIN</b> or press space.</div>`
+      ${myTurn ? html`<div className="yourturn">${I('target')} It’s your turn! Hit <b>SPIN</b> or press space.</div>`
         : html`<p className="turn">${live ? html`<b>${shownP.name}</b> is spinning…` : current ? html`Now spinning: <b>${current.name}</b>` : allSpun ? 'Everyone has a challenge!' : 'Waiting for contestants…'}</p>`}</div>
     <div className="console">
-      <div><div className="lab" style=${{ color: 'var(--gold)', marginBottom: 10 }}>${live ? '🎰 ' + (p.id === uid ? 'You are' : p.name + ' is') + ' spinning…' : p ? (p.id === uid ? 'Your challenge' : p.name + '’s challenge') : ''}</div>
+      <div><div className="lab" style=${{ color: 'var(--gold)', marginBottom: 10 }}>${ix(live ? '🎰 ' + (p.id === uid ? 'You are' : p.name + ' is') + ' spinning…' : p ? (p.id === uid ? 'Your challenge' : p.name + '’s challenge') : '')}</div>
         ${res ? html`<${Task} res=${res} shown=${live ? show.shown : [true, true, true]}/>` : html`<div className="notice">${p && p.id === uid ? 'Your challenge appears here after your spin.' : (p ? p.name : 'They') + ' hasn’t spun yet.'}</div>`}</div>
       <p className="kbd" style=${{ margin: 0 }}>Tap a contestant to see their challenge.</p>
       <${Lineup} ctx=${ctx} sel=${sel} onSel=${id => { setSel(id); tone(800, .04, 'sine', .05); }}/>
@@ -366,30 +377,30 @@ function Awards({ ctx }) {
   return html`<div className="awards">
     <div className="row" style=${{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
       <div><h1>Award <span>ceremony</span></h1><p className="sub">Pick one teammate for each award. Skip any you like. No self-votes.</p></div>
-      <div className="voted"><span className="kbd">Votes in · ${voted.size} of ${order.length}</span><div className="chips">${order.map((p, i) => html`<span key=${p.id} className=${'vav' + (voted.has(p.id) ? ' in' : '')} title=${p.name + (voted.has(p.id) ? ' voted' : ' is voting')}><${Av} p=${p} i=${i}/>${voted.has(p.id) ? html`<i>✓</i>` : null}</span>`)}</div></div>
+      <div className="voted"><span className="kbd">Votes in · ${voted.size} of ${order.length}</span><div className="chips">${ix(order.map((p, i) => html`<span key=${p.id} className=${'vav' + (voted.has(p.id) ? ' in' : '')} title=${p.name + (voted.has(p.id) ? ' voted' : ' is voting')}><${Av} p=${p} i=${i}/>${voted.has(p.id) ? html`<i>${I('check')}</i>` : null}</span>`))}</div></div>
     </div>
-    ${step < AWARDS.length ? html`<div className="ballot" style=${{ '--a': aw[3], '--b': aw[4] }}>
+    ${ix(step < AWARDS.length ? html`<div className="ballot" style=${{ '--a': aw[3], '--b': aw[4] }}>
         <div className="bsteps">${AWARDS.map((x, a) => html`<button key=${a} className=${'bs' + (a === step ? ' now' : picks[pickKey(a)] ? ' done' : '')} onClick=${() => setStep(a)} aria-label=${'Award ' + (a + 1) + ': ' + x[1]}>${x[0]}</button>`)}</div>
         <div className="btop"><span className="be">${aw[0]}</span><div><h2>${aw[1]}</h2><p>${aw[2]}</p></div></div>
-        ${others.length ? html`<div className="bgrid">${others.map(p => { const i = order.indexOf(p); const on = picks[pickKey(step)] === p.id; return html`<button key=${p.id} className=${'bpick' + (on ? ' on' : '')} aria-pressed=${on} onClick=${() => choose(step, p.id)}><${Av} p=${p} i=${i}/><span>${p.name}</span>${on ? html`<b>⭐</b>` : null}</button>`; })}</div>` : html`<div className="notice">Nobody else to vote for yet.</div>`}
+        ${others.length ? html`<div className="bgrid">${ix(others.map(p => { const i = order.indexOf(p); const on = picks[pickKey(step)] === p.id; return html`<button key=${p.id} className=${'bpick' + (on ? ' on' : '')} aria-pressed=${on} onClick=${() => choose(step, p.id)}><${Av} p=${p} i=${i}/><span>${p.name}</span>${on ? html`<b>${I('star')}</b>` : null}</button>`; }))}</div>` : html`<div className="notice">Nobody else to vote for yet.</div>`}
         <div className="row bnav"><button className="ghost" disabled=${step === 0} onClick=${() => setStep(step - 1)}>← Back</button>
           ${step < AWARDS.length - 1 ? html`<button className="ghost" onClick=${() => setStep(step + 1)}>${picks[pickKey(step)] ? 'Next →' : 'Skip →'}</button>` : null}
-          <button className="cta" onClick=${finish}>Submit my votes ✓</button></div>
+          <button className="cta" onClick=${finish}>Submit my votes ${I('check')}</button></div>
       </div>`
-      : html`<div className="ballot done"><div className="btop"><span className="be">🗳️</span><div><h2>Your votes are in</h2><p>Waiting for the host to reveal the winners.</p></div></div>
+      : html`<div className="ballot done"><div className="btop"><span className="be">${I('vote')}</span><div><h2>Your votes are in</h2><p>Waiting for the host to reveal the winners.</p></div></div>
         <div className="chips">${AWARDS.map((x, a) => html`<span key=${a} className="chip">${x[0]} ${nameOf(picks[pickKey(a)]) || 'Skipped'}</span>`)}</div>
-        <div className="row"><button className="ghost" onClick=${() => setStep(0)}>Change my votes</button></div></div>`}
-    ${rev != null && html`<div className="overlay">
-      ${rev >= 0 ? html`<div className="reveal" key=${rev + '-' + game.revealAt}>
+        <div className="row"><button className="ghost" onClick=${() => setStep(0)}>Change my votes</button></div></div>`)}
+    ${ix(rev != null && html`<div className="overlay">
+      ${ix(rev >= 0 ? html`<div className="reveal" key=${rev + '-' + game.revealAt}>
         <div className="e">${AWARDS[rev][0]}</div><h2>${AWARDS[rev][1]}</h2><p className="sub">${AWARDS[rev][2]}</p>
         <div style=${{ minHeight: 140, display: 'grid', placeItems: 'center', margin: '18px 0' }}>${shown ? html`<div className="winner">${winners[rev] ? nameOf(winners[rev]) : 'No votes for this one'}</div>` : html`<div className="drum">and the award goes to…</div>`}</div>
         <${ReactBar} react=${react}/>
         ${isOwner ? null : html`<p className="kbd">The host reveals the next award.</p>`}</div>`
-      : html`<div className="reveal"><div className="e">🎬</div><h2>That’s a wrap!</h2>
+      : html`<div className="reveal"><div className="e">${I('clapperboard')}</div><h2>That’s a wrap!</h2>
         <div className="chips" style=${{ justifyContent: 'center', margin: '18px 0' }}>${AWARDS.map((x, a) => winners[a] && html`<span key=${a} className="chip on">${x[0]} ${nameOf(winners[a])}</span>`)}</div>
-        ${order.some(p => !win.has(p.id)) && html`<p className="sub">👏 A big round of applause for ${order.filter(p => !win.has(p.id)).map(p => p.name).join(', ')}. Every idea made the show.</p>`}
-        <${ReactBar} react=${react}/></div>`}
-    </div>`}
+        ${order.some(p => !win.has(p.id)) && html`<p className="sub">${I('party-popper')} A big round of applause for ${order.filter(p => !win.has(p.id)).map(p => p.name).join(', ')}. Every idea made the show.</p>`}
+        <${ReactBar} react=${react}/></div>`)}
+    </div>`)}
   </div>`;
 }
 
@@ -583,7 +594,7 @@ function useSwitches(on, onChange) {
     return () => { removeEventListener('blur', hit); document.removeEventListener('visibilitychange', vis); }; }, [on]);
   return n;
 }
-const AiTag = ({ why }) => html`<span className="aitag" title=${why}>🤖 AI ALERT</span>`;
+const AiTag = ({ why }) => html`<span className="aitag" title=${why}>${I('bot')} AI ALERT</span>`;
 // "sus meter" for a written answer: returns the stats plus the reasons it looks machine-made (if any)
 function aiCheck(a, text) {
   const n = (text || '').length, num = k => (Number.isFinite(a[k]) ? a[k] : null);
@@ -659,8 +670,8 @@ function Crime({ ctx }) {
   const rev = Math.min(game.cReveal || 0, sc.crimes.length);
 
   const head = html`<div className="crimeHead">
-    <div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${sc.brand} <span>${sc.title}</span></h1><p className="sub">${sc.kind} · 5 UX crimes are hiding here.</p></div>
-    ${stage === 'search' ? html`<div className="crimeClock"><div className=${'big' + (left <= 10 ? ' hot' : '')}>${fmt(left)}</div><div className="kbd">🔍 ${MAX_PINS - mine.length} pins left</div></div>` : null}</div>`;
+    <div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${ix(sc.brand)} <span>${sc.title}</span></h1><p className="sub">${sc.kind} · 5 UX crimes are hiding here.</p></div>
+    ${stage === 'search' ? html`<div className="crimeClock"><div className=${'big' + (left <= 10 ? ' hot' : '')}>${fmt(left)}</div><div className="kbd">${I('search')} ${MAX_PINS - mine.length} pins left</div></div>` : null}</div>`;
 
   if (stage === 'final') {
     const rank = order.map(p => ({ p, s: totals ? totals[p.id] : 0 })).sort((a, b) => b.s - a.s || order.indexOf(a.p) - order.indexOf(b.p));
@@ -671,28 +682,28 @@ function Crime({ ctx }) {
     return html`<div className="crimeWrap">${head}<div className="board">
       <h2>Detective rankings after scene ${si + 1}</h2>
       ${rank.map((r, i) => html`<div key=${r.p.id} className=${'brow' + (r.p.id === uid ? ' me' : '')}><span className="bpos">${i + 1}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b>
-        <span className="kbd">+${r.gain.pts} this scene · ${r.gain.found.length}/5 found${r.gain.first.length ? ' · ⭐' + r.gain.first.length + ' first' : ''}${r.gain.wrong ? ' · ' + r.gain.wrong + ' misses' : ''}${r.gain.sw ? ' · 👀 ' + r.gain.sw + ' tab switch' + (r.gain.sw === 1 ? '' : 'es') : ''}${r.gain.sw >= 2 ? html` <${AiTag} why="Left the game tab during the search"/>` : null}</span><span className="bpts">${r.s}</span></div>`)}
+        <span className="kbd">+${r.gain.pts} this scene · ${r.gain.found.length}/5 found${ix(r.gain.first.length ? ' · ⭐' + r.gain.first.length + ' first' : '')}${r.gain.wrong ? ' · ' + r.gain.wrong + ' misses' : ''}${ix(r.gain.sw ? ' · 👀 ' + r.gain.sw + ' tab switch' + (r.gain.sw === 1 ? '' : 'es') : '')}${r.gain.sw >= 2 ? html` <${AiTag} why="Left the game tab during the search"/>` : null}</span><span className="bpts">${r.s}</span></div>`)}
     </div></div>`;
   }
   return html`<div className="crimeWrap">${head}
     <div className=${'crimeBody' + (stage === 'reveal' ? ' withList' : '')}>
       <div className="sceneBox">
         <${Stage} si=${si} onPick=${searching ? pick : null} torch=${searching && !!sc.boss}>
-          ${stage === 'intro' ? html`<div className="sceneCover"><div className="tape">🚨 CRIME SCENE · DO NOT CROSS 🚨</div><p>${isOwner ? 'Start the search from the host bar when everyone is ready.' : 'Get ready! The host will start the search.'}</p><p className="kbd">You’ll have ${SEARCH_S} seconds and ${MAX_PINS} pins. Some things that look odd are fine. Wrong pins cost 20 points.</p>${sc.boss ? html`<p className="kbd" style=${{ color: '#FACC15' }}>🔦 Lights out! In this scene you only get a flashlight. Move it around to search.</p>` : null}<p className="kbd">🕶️ Everyone’s cursor is hidden while you search.</p></div>` : null}
-          ${stage === 'search' && left === 0 ? html`<div className="sceneCover light"><div className="tape">⏱️ TIME’S UP</div></div>` : null}
+          ${ix(stage === 'intro' ? html`<div className="sceneCover"><div className="tape">${I('siren')} CRIME SCENE · DO NOT CROSS ${I('siren')}</div><p>${isOwner ? 'Start the search from the host bar when everyone is ready.' : 'Get ready! The host will start the search.'}</p><p className="kbd">You’ll have ${SEARCH_S} seconds and ${MAX_PINS} pins. Some things that look odd are fine. Wrong pins cost 20 points.</p>${sc.boss ? html`<p className="kbd" style=${{ color: '#FACC15' }}>${I('flashlight')} Lights out! In this scene you only get a flashlight. Move it around to search.</p>` : null}<p className="kbd">${I('eye-off')} Everyone’s cursor is hidden while you search.</p></div>` : null)}
+          ${stage === 'search' && left === 0 ? html`<div className="sceneCover light"><div className="tape">${I('timer')} TIME’S UP</div></div>` : null}
           ${stage === 'reveal' ? sc.crimes.slice(0, rev).map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${'h' + ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`)) : null}
           ${stage === 'reveal' ? order.flatMap(p => pinsList(allPins[p.id]?.[si]).map((pin, k) => html`<i key=${p.id + k} className="pin other" title=${p.name} style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1), background: color(p.id) }}></i>`)) : null}
           ${stage === 'search' ? mine.map((pin, k) => html`<span key=${'m' + k} className="pin mine" style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1) }}><b>${k + 1}</b></span>`) : null}
         <//>
         ${stage === 'search' && searching ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 8 }}>Tap a UX crime to drop a pin. Tap your pin again to remove it. Other players can’t see your pins or your cursor.</p>` : null}
       </div>
-      ${stage === 'reveal' ? html`<div className="reports">
+      ${ix(stage === 'reveal' ? html`<div className="reports">
         <div className="lab" style=${{ color: 'var(--gold)' }}>Crime reports · ${rev} of ${sc.crimes.length}</div>
-        ${sc.crimes.map((c, ci) => ci < rev ? html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span>
-            <div className="finders">${order.filter(p => scored.res[p.id].found.includes(ci)).map(p => html`<span key=${p.id} className="chip tiny" title=${p.name}><${Av} p=${p} i=${order.indexOf(p)}/>${p.name}${scored.firsts[ci] === p.id ? ' ⭐' : ''}${(() => { const w = scored.res[p.id].when[ci], st = game.cStartAt || (game.cEndAt ? game.cEndAt - SEARCH_S * 1000 : null); if (w == null || !st) return null; const d = w - st; return html`<b className=${'tm' + (d < 3000 ? ' fast' : '')}>${d < 3000 ? '⚡' : '⏱'} ${secs(d)}</b>${d < 3000 ? html`<${AiTag} why="Found in under 3 seconds"/>` : null}`; })()}</span>`)}${order.some(p => scored.res[p.id].found.includes(ci)) ? null : html`<span className="kbd">Nobody caught this one 😶</span>`}</div></div></div>`
-          : html`<div key=${ci} className="report locked"><div className="rnum">${ci + 1}</div><div><b>Sealed evidence</b><p>The host reveals this next.</p></div></div>`)}
+        ${ix(sc.crimes.map((c, ci) => ci < rev ? html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span>
+            <div className="finders">${ix(order.filter(p => scored.res[p.id].found.includes(ci)).map(p => html`<span key=${p.id} className="chip tiny" title=${p.name}><${Av} p=${p} i=${order.indexOf(p)}/>${p.name}${ix(scored.firsts[ci] === p.id ? ' ⭐' : '')}${(() => { const w = scored.res[p.id].when[ci], st = game.cStartAt || (game.cEndAt ? game.cEndAt - SEARCH_S * 1000 : null); if (w == null || !st) return null; const d = w - st; return html`<b className=${'tm' + (d < 3000 ? ' fast' : '')}>${ix(d < 3000 ? '⚡' : '⏱')} ${secs(d)}</b>${d < 3000 ? html`<${AiTag} why="Found in under 3 seconds"/>` : null}`; })()}</span>`))}${order.some(p => scored.res[p.id].found.includes(ci)) ? null : html`<span className="kbd">Nobody caught this one ${I('meh')}</span>`}</div></div></div>`
+          : html`<div key=${ci} className="report locked"><div className="rnum">${ci + 1}</div><div><b>Sealed evidence</b><p>The host reveals this next.</p></div></div>`))}
         <${ReactBar} react=${react}/>
-      </div>` : null}
+      </div>` : null)}
     </div></div>`;
 }
 
@@ -700,9 +711,9 @@ function FinalBoard({ rank, order, react, tape = '🕵️ CASE CLOSED', label = 
   useEffect(() => { fanfare(); applause(2.6); confetti(220); }, []);
   const top = rank.slice(0, 3), pod = [top[1], top[0], top[2]].filter(Boolean);
   return html`<div className="final">
-    <div className="tape">${tape}</div>
+    <div className="tape">${ix(tape)}</div>
     <h1>${label}: <span>${top[0] ? top[0].p.name : '—'}</span></h1>
-    <div className="podium">${pod.map(r => { const place = rank.indexOf(r) + 1; return html`<div key=${r.p.id} className=${'pod p' + place}><span className="medal">${['🥇', '🥈', '🥉'][place - 1]}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b><span className="bpts">${r.s}</span><div className="block">${place}</div></div>`; })}</div>
+    <div className="podium">${pod.map(r => { const place = rank.indexOf(r) + 1; return html`<div key=${r.p.id} className=${'pod p' + place}><span className="medal">${ix(['🥇', '🥈', '🥉'][place - 1])}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b><span className="bpts">${r.s}</span><div className="block">${place}</div></div>`; })}</div>
     <div className="board compact">${rank.slice(3).map((r, i) => html`<div key=${r.p.id} className="brow"><span className="bpos">${i + 4}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b><span></span><span className="bpts">${r.s}</span></div>`)}</div>
     <${ReactBar} react=${react}/>
   </div>`;
@@ -792,8 +803,8 @@ function Copy({ ctx }) {
     return html`<div className="crimeWrap"><${FinalBoard} rank=${rank} order=${order} react=${react} tape="✍️ PUBLISHED" label="Wordsmith of the day"/></div>`;
   }
   const head = html`<div className="crimeHead">
-    <div><div className="tape sm">ROUND ${ri + 1} / ${PROMPTS.length} · ${p.k.toUpperCase()}</div><h1>${p.brand} <span>${p.k}</span></h1><p className="sub">${p.ctx}</p></div>
-    ${stage === 'write' ? html`<div className="crimeClock"><div className=${'big' + (left <= 10 ? ' hot' : '')}>${fmt(left)}</div><div className="kbd">✍️ Write it better</div></div>` : null}</div>`;
+    <div><div className="tape sm">ROUND ${ri + 1} / ${PROMPTS.length} · ${p.k.toUpperCase()}</div><h1>${ix(p.brand)} <span>${p.k}</span></h1><p className="sub">${p.ctx}</p></div>
+    ${stage === 'write' ? html`<div className="crimeClock"><div className=${'big' + (left <= 10 ? ' hot' : '')}>${fmt(left)}</div><div className="kbd">${I('pen-line')} Write it better</div></div>` : null}</div>`;
 
   let right = null, mockText = p.bad, mockBad = true;
   if (stage === 'intro') right = html`<div className="cpanel"><div className="lab">The crime against words</div><div className="badquote">“${p.bad}”</div>
@@ -803,41 +814,41 @@ function Copy({ ctx }) {
     right = html`<div className="cpanel"><div className="lab">The original</div><div className="badquote sm">“${p.bad}”</div>
       <label className="lab" htmlFor="cin">Your rewrite</label>
       <textarea id="cin" className="cin" maxLength=${COPY_MAX} disabled=${!writing} placeholder="Clear, kind, and tells people what to do next…" value=${text} onPaste=${() => { pasted.current += 1; }} onDrop=${() => { pasted.current += 1; }} onInput=${e => typed(e.target.value)} onKeyDown=${e => { keys.current += 1; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}></textarea>
-      <div className="row" style=${{ justifyContent: 'space-between' }}><span className="kbd">${text.length}/${COPY_MAX}${saved ? (saved === text.trim() ? ' · ✓ Submitted' : ' · Not sent yet') : ''}</span>
-        <button className="cta" disabled=${!writing || !text.trim() || saved === text.trim()} onClick=${() => submit()}>${saved ? 'Update ✍️' : 'Submit ✍️'}</button></div>
+      <div className="row" style=${{ justifyContent: 'space-between' }}><span className="kbd">${text.length}/${COPY_MAX}${ix(saved ? (saved === text.trim() ? ' · ✓ Submitted' : ' · Not sent yet') : '')}</span>
+        <button className="cta" disabled=${!writing || !text.trim() || saved === text.trim()} onClick=${() => submit()}>${ix(saved ? 'Update ✍️' : 'Submit ✍️')}</button></div>
       <p className="kbd">${writing ? 'You can edit until time’s up. Your preview updates on the left.' : 'Pencils down! Voting starts in a moment.'}</p></div>`; }
   else if (stage === 'vote') { const sel = entries.find(e => e.id === (peek || myVote)); mockText = sel ? sel.text : ''; mockBad = false;
-    right = html`<div className="cpanel"><div className="lab">Vote for the best rewrite${myVote ? ' · ✓ voted' : ''}</div>
+    right = html`<div className="cpanel"><div className="lab">Vote for the best rewrite${ix(myVote ? ' · ✓ voted' : '')}</div>
       ${entries.length < 2 ? html`<p className="kbd">Not enough answers to vote on this round.</p>` : null}
       <div className="cgrid">${entries.map(e => html`<button key=${e.id} className=${'ccard' + (e.id === uid ? ' mine' : '') + (e.id === myVote ? ' sel' : '')} disabled=${e.id === uid} onClick=${() => vote(e.id)} onMouseEnter=${() => setPeek(e.id)} onMouseLeave=${() => setPeek(null)} onFocus=${() => setPeek(e.id)} onBlur=${() => setPeek(null)}>
-          <span className="lt">${e.L}${e.id === uid ? ' · ✍️ Yours' : e.id === myVote ? ' · ✓ Your vote' : ''}</span><span>${e.text}</span></button>`)}</div>
+          <span className="lt">${e.L}${ix(e.id === uid ? ' · ✍️ Yours' : e.id === myVote ? ' · ✓ Your vote' : '')}</span><span>${e.text}</span></button>`)}</div>
       <p className="kbd">Hover a card to see it in the screen. Tap to vote. You can change your vote until the host reveals.</p></div>`; }
   else if (stage === 'reveal') { const ranked = [...entries].sort((a, b) => sc[b.id].votes - sc[a.id].votes); const best = ranked[0]; mockText = best && sc[best.id].win ? best.text : p.bad; mockBad = !(best && sc[best.id].win);
     const rank = order.map(x => ({ p: x, s: totals[x.id] })).sort((a, b) => b.s - a.s || order.indexOf(a.p) - order.indexOf(b.p));
     right = html`<div className="cpanel"><div className="lab">The votes are in</div>
-      <div className="cgrid one">${ranked.map(e => html`<div key=${e.id} className=${'ccard' + (sc[e.id].win ? ' win' : '')}>
-          <span className="lt">${e.L} · <${Av} p=${e.p} i=${order.indexOf(e.p)}/> ${e.p.name}${sc[e.id].win ? ' · 👑 Crowd favourite' : ''}</span><span>${e.text}</span>
-          <span className="vc">🗳️ ${sc[e.id].votes} vote${sc[e.id].votes === 1 ? '' : 's'} · +${sc[e.id].pts}</span>${(() => { const a = (ans[e.id] || {})[ri] || {}; const v = aiCheck(a, e.text), { ty, sw, ps, kd, fast } = v, why = v.why;
-            return html`<span className=${'st2' + (fast || ps ? ' warn' : '')}>${ty != null ? html`${fast ? '⚡' : '⌨️'} ${e.text.length} chars in ${ty} s${kd != null ? ' · ' + kd + ' key presses' : ''}` : null}${sw ? ' · 👀 ' + sw + ' tab switch' + (sw === 1 ? '' : 'es') : ''}${ps ? ' · 📋 pasted' : ''}</span>${why ? html`<${AiTag} why=${'Suspicious: ' + why}/>` : null}`; })()}</div>`)}
-        ${entries.length ? null : html`<p className="kbd">Nobody wrote anything this round 😶</p>`}</div>
+      <div className="cgrid one">${ix(ranked.map(e => html`<div key=${e.id} className=${'ccard' + (sc[e.id].win ? ' win' : '')}>
+          <span className="lt">${e.L} · <${Av} p=${e.p} i=${order.indexOf(e.p)}/> ${e.p.name}${ix(sc[e.id].win ? ' · 👑 Crowd favourite' : '')}</span><span>${e.text}</span>
+          <span className="vc">${I('vote')} ${sc[e.id].votes} vote${sc[e.id].votes === 1 ? '' : 's'} · +${sc[e.id].pts}</span>${ix((() => { const a = (ans[e.id] || {})[ri] || {}; const v = aiCheck(a, e.text), { ty, sw, ps, kd, fast } = v, why = v.why;
+            return html`<span className=${'st2' + (fast || ps ? ' warn' : '')}>${ty != null ? html`${ix(fast ? '⚡' : '⌨️')} ${e.text.length} chars in ${ty} s${kd != null ? ' · ' + kd + ' key presses' : ''}` : null}${ix(sw ? ' · 👀 ' + sw + ' tab switch' + (sw === 1 ? '' : 'es') : '')}${ix(ps ? ' · 📋 pasted' : '')}</span>${why ? html`<${AiTag} why=${'Suspicious: ' + why}/>` : null}`; })())}</div>`))}
+        ${entries.length ? null : html`<p className="kbd">Nobody wrote anything this round ${I('meh')}</p>`}</div>
       <${EditorPick} p=${p}/>
       <div className="lab" style=${{ marginTop: 10 }}>Standings</div>
       <div className="mini-board">${rank.map((r, i) => html`<div key=${r.p.id} className=${'mrow' + (r.p.id === uid ? ' me' : '')}><span>${i + 1}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b><span className="bpts">${r.s}</span></div>`)}</div>
       <${ReactBar} react=${react}/></div>`; }
   return html`<div className="crimeWrap">${head}<div className="copyBody"><div><${CopyMock} p=${p} text=${mockText} bad=${mockBad} ph=${stage === 'vote' ? 'Hover an answer to see it here…' : undefined}/>
-      ${stage === 'reveal' && mockBad ? null : stage === 'reveal' ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 10 }}>👑 The winning copy, live in the screen.</p>` : stage === 'intro' ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 10 }}>What users see today 😬</p>` : null}</div>${right}</div></div>`;
+      ${stage === 'reveal' && mockBad ? null : stage === 'reveal' ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 10 }}>${I('crown')} The winning copy, live in the screen.</p>` : stage === 'intro' ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 10 }}>What users see today ${I('message-square-warning')}</p>` : null}</div>${right}</div></div>`;
 }
 
 function EditorPick({ p }) {
-  return html`<div className="epick"><span className="lt">📝 Editor’s pick · for reference</span><span className="eq">${p.best}</span><span className="ew">Why it works: ${p.why}</span></div>`;
+  return html`<div className="epick"><span className="lt">${I('notebook-pen')} Editor’s pick · for reference</span><span className="eq">${p.best}</span><span className="ew">Why it works: ${p.why}</span></div>`;
 }
 function CopyCard({ n }) {
   const ri = Math.min(Math.max(0, n - 1), PROMPTS.length - 1), p = PROMPTS[ri];
   return html`<div className="card">
-    <div className="cardHead"><span className="tape sm">MICROCOPY SHOWDOWN · ${ri + 1} / ${PROMPTS.length}</span><h1>${p.brand} <span>${p.k}</span></h1><p className="sub">${p.ctx}</p></div>
+    <div className="cardHead"><span className="tape sm">MICROCOPY SHOWDOWN · ${ri + 1} / ${PROMPTS.length}</span><h1>${ix(p.brand)} <span>${p.k}</span></h1><p className="sub">${p.ctx}</p></div>
     <div className="copyBody"><div><${CopyMock} p=${p} text=${p.best}/></div>
       <div className="cpanel"><div className="lab">Before</div><div className="badquote">“${p.bad}”</div><div className="lab">After</div><${EditorPick} p=${p}/>
-        <div className="row">${PROMPTS.map((x, i) => html`<a key=${i} className=${'chip' + (i === ri ? ' on' : '')} href=${'#copy-' + (i + 1)}>${x.brand} ${i + 1}</a>`)}</div></div></div></div>`;
+        <div className="row">${ix(PROMPTS.map((x, i) => html`<a key=${i} className=${'chip' + (i === ri ? ' on' : '')} href=${'#copy-' + (i + 1)}>${ix(x.brand)} ${i + 1}</a>`))}</div></div></div></div>`;
 }
 function CopyHostBar({ ctx, ask, sure }) {
   const { game, setGame, order, clearCopy } = ctx;
@@ -845,11 +856,11 @@ function CopyHostBar({ ctx, ask, sure }) {
   const { ans, mv } = useCopyData(ctx);
   const ri = game.mRound || 0, stage = game.mStage || 'intro', left = game.mEndAt ? Math.max(0, Math.ceil((game.mEndAt - now) / 1000)) : WRITE_S, last = ri >= PROMPTS.length - 1;
   const wrote = order.filter(p => ansOf(ans, p.id, ri)).length, voted = order.filter(p => mv[p.id] && mv[p.id][ri]).length;
-  if (stage === 'intro') return html`<span className="hb-info">Round ${ri + 1}/${PROMPTS.length}</span><button className="cta red" onClick=${() => { chime(); setGame({ mStage: 'write', mEndAt: snow() + WRITE_S * 1000 }); }}>✍️ Start the ${WRITE_S}s writing</button>`;
+  if (stage === 'intro') return html`<span className="hb-info">Round ${ri + 1}/${PROMPTS.length}</span><button className="cta red" onClick=${() => { chime(); setGame({ mStage: 'write', mEndAt: snow() + WRITE_S * 1000 }); }}>${I('pen-line')} Start the ${WRITE_S}s writing</button>`;
   if (stage === 'write') return html`<span className="hb-info big">${fmt(left)}</span><span className="hb-info">Submitted: <b>${wrote}/${order.length}</b></span><button className="ghost" disabled=${left === 0} onClick=${() => setGame({ mEndAt: game.mEndAt + 15000 })}>+15 s</button><button className="cta red" onClick=${() => left === 0 || wrote === order.length ? setGame({ mStage: 'vote', mEndAt: Math.min(game.mEndAt, snow()) }) : ask('ew', () => setGame({ mStage: 'vote', mEndAt: Math.min(game.mEndAt, snow()) }))}>${sure === 'ew' ? 'Time isn’t up. Vote now?' : 'Start the vote →'}</button>`;
-  if (stage === 'vote') return html`<span className="hb-info">Votes in: <b>${voted}/${order.length}</b></span><button className="cta red" onClick=${() => voted >= order.length ? setGame({ mStage: 'reveal' }) : ask('rv', () => setGame({ mStage: 'reveal' }))}>${sure === 'rv' ? 'Not everyone voted. Reveal?' : '🥁 Reveal the votes'}</button>`;
-  if (stage === 'reveal') return last ? html`<button className="cta red" onClick=${() => setGame({ mStage: 'final' })}>🏆 Final results</button>` : html`<button className="cta red" onClick=${() => setGame({ mRound: ri + 1, mStage: 'intro', mEndAt: null })}>Next round →</button>`;
-  return html`<span className="hb-info">That’s a wrap ✍️</span><button className="ghost" onClick=${() => ask('pa', () => { clearCopy(); setGame({ mRound: 0, mStage: 'intro', mEndAt: null }); })}>${sure === 'pa' ? 'Play again? Click again' : '↺ Play again'}</button><button className="cta red" onClick=${() => setGame({ phase: 'lobby', mode: 'roulette' })}>🎰 Back to the lobby</button>`;
+  if (stage === 'vote') return html`<span className="hb-info">Votes in: <b>${voted}/${order.length}</b></span><button className="cta red" onClick=${() => voted >= order.length ? setGame({ mStage: 'reveal' }) : ask('rv', () => setGame({ mStage: 'reveal' }))}>${ix(sure === 'rv' ? 'Not everyone voted. Reveal?' : '🥁 Reveal the votes')}</button>`;
+  if (stage === 'reveal') return last ? html`<button className="cta red" onClick=${() => setGame({ mStage: 'final' })}>${I('trophy')} Final results</button>` : html`<button className="cta red" onClick=${() => setGame({ mRound: ri + 1, mStage: 'intro', mEndAt: null })}>Next round →</button>`;
+  return html`<span className="hb-info">That’s a wrap ${I('pen-line')}</span><button className="ghost" onClick=${() => ask('pa', () => { clearCopy(); setGame({ mRound: 0, mStage: 'intro', mEndAt: null }); })}>${ix(sure === 'pa' ? 'Play again? Click again' : '↺ Play again')}</button><button className="cta red" onClick=${() => setGame({ phase: 'lobby', mode: 'roulette' })}>${I('dices')} Back to the lobby</button>`;
 }
 
 function CopyArt() {
@@ -864,13 +875,13 @@ function CrimeStepper({ game, lobby }) {
   const si = lobby ? -1 : game.cScene || 0, stage = lobby ? 'intro' : game.cStage || 'intro';
   const steps = [...SCENES.map((s, i) => [i, s.brand]), ['f', '🏆']];
   return html`<nav className="stepper" aria-label="Crime scenes">${steps.map(([k, e], i) => { const done = stage === 'final' ? k !== 'f' : i < si; const now = stage === 'final' ? k === 'f' : i === si;
-    return html`<${React.Fragment} key=${k}>${i > 0 ? html`<span className=${'seg' + (done || now ? ' done' : '')}></span>` : null}<span className=${'stp' + (done ? ' done' : now ? ' now' : '')}><span className="dot">${done ? '✓' : e}</span><span className="sl">${k === 'f' ? 'Final' : 'Scene ' + (i + 1)}${now ? html`<small>${{ intro: 'get ready', search: 'searching', reveal: 'reveal', board: 'scores', final: 'now' }[stage]}</small>` : null}</span></span><//>`; })}</nav>`;
+    return html`<${React.Fragment} key=${k}>${i > 0 ? html`<span className=${'seg' + (done || now ? ' done' : '')}></span>` : null}<span className=${'stp' + (done ? ' done' : now ? ' now' : '')}><span className="dot">${ix(done ? '✓' : e)}</span><span className="sl">${k === 'f' ? 'Final' : 'Scene ' + (i + 1)}${now ? html`<small>${{ intro: 'get ready', search: 'searching', reveal: 'reveal', board: 'scores', final: 'now' }[stage]}</small>` : null}</span></span><//>`; })}</nav>`;
 }
 function CopyStepper({ game, lobby }) {
   const si = lobby ? -1 : game.mRound || 0, fin = !lobby && game.mStage === 'final';
   const steps = [...PROMPTS.map((x, i) => [i, x.brand]), ['f', '🏆']];
   return html`<nav className="stepper" aria-label="Microcopy rounds">${steps.map(([k, e], i) => { const done = fin ? k !== 'f' : i < si; const now = fin ? k === 'f' : i === si;
-    return html`<${React.Fragment} key=${k}>${i > 0 ? html`<span className=${'seg' + (done || now ? ' done' : '')}></span>` : null}<span className=${'stp' + (done ? ' done' : now ? ' now' : '')}><span className="dot">${done ? '✓' : e}</span><span className="sl">${k === 'f' ? 'Final' : 'Round ' + (i + 1)}</span></span></${React.Fragment}>`; })}</nav>`;
+    return html`<${React.Fragment} key=${k}>${i > 0 ? html`<span className=${'seg' + (done || now ? ' done' : '')}></span>` : null}<span className=${'stp' + (done ? ' done' : now ? ' now' : '')}><span className="dot">${ix(done ? '✓' : e)}</span><span className="sl">${k === 'f' ? 'Final' : 'Round ' + (i + 1)}</span></span></${React.Fragment}>`; })}</nav>`;
 }
 
 function CrimeHostBar({ ctx, ask, sure }) {
@@ -878,11 +889,11 @@ function CrimeHostBar({ ctx, ask, sure }) {
   const now = useNow(250);
   const si = game.cScene || 0, stage = game.cStage || 'intro', left = game.cEndAt ? Math.max(0, Math.ceil((game.cEndAt - now) / 1000)) : SEARCH_S;
   const rev = game.cReveal || 0, last = si >= SCENES.length - 1;
-  if (stage === 'intro') return html`<span className="hb-info">Scene ${si + 1}/${SCENES.length}</span><button className="cta red" onClick=${() => { chime(); setGame({ cStage: 'search', cStartAt: snow(), cEndAt: snow() + SEARCH_S * 1000 }); }}>🔍 Start the ${SEARCH_S}s search</button>`;
+  if (stage === 'intro') return html`<span className="hb-info">Scene ${si + 1}/${SCENES.length}</span><button className="cta red" onClick=${() => { chime(); setGame({ cStage: 'search', cStartAt: snow(), cEndAt: snow() + SEARCH_S * 1000 }); }}>${I('search')} Start the ${SEARCH_S}s search</button>`;
   if (stage === 'search') return html`<span className="hb-info big">${fmt(left)}</span><button className="ghost" disabled=${left === 0} onClick=${() => setGame({ cEndAt: game.cEndAt + 15000 })}>+15 s</button><button className="cta red" onClick=${() => ask('es', () => setGame({ cStage: 'reveal', cReveal: 0, cEndAt: Math.min(game.cEndAt, snow()) }))}>${sure === 'es' ? 'End the search now?' : 'End search & reveal →'}</button>`;
-  if (stage === 'reveal') return html`<span className="hb-info">Crimes revealed: <b>${rev}/5</b></span>${rev < 5 ? html`<button className="cta" onClick=${() => setGame({ cReveal: rev + 1 })}>🚨 Reveal crime ${rev + 1}</button>` : html`<button className="cta red" onClick=${() => setGame({ cStage: 'board' })}>Show the scores →</button>`}`;
-  if (stage === 'board') return last ? html`<button className="cta red" onClick=${() => setGame({ cStage: 'final' })}>🏆 Final results</button>` : html`<button className="cta red" onClick=${() => setGame({ cScene: si + 1, cStage: 'intro', cReveal: 0, cEndAt: null })}>Next crime scene →</button>`;
-  return html`<span className="hb-info">Case closed 🕵️</span><button className="ghost" onClick=${() => ask('pa', () => { clearPins(); setGame({ cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); })}>${sure === 'pa' ? 'Play again? Click again' : '↺ Play again'}</button><button className="cta red" onClick=${() => setGame({ phase: 'lobby', mode: 'roulette' })}>🎰 Back to the lobby</button>`;
+  if (stage === 'reveal') return html`<span className="hb-info">Crimes revealed: <b>${rev}/5</b></span>${rev < 5 ? html`<button className="cta" onClick=${() => setGame({ cReveal: rev + 1 })}>${I('siren')} Reveal crime ${rev + 1}</button>` : html`<button className="cta red" onClick=${() => setGame({ cStage: 'board' })}>Show the scores →</button>`}`;
+  if (stage === 'board') return last ? html`<button className="cta red" onClick=${() => setGame({ cStage: 'final' })}>${I('trophy')} Final results</button>` : html`<button className="cta red" onClick=${() => setGame({ cScene: si + 1, cStage: 'intro', cReveal: 0, cEndAt: null })}>Next crime scene →</button>`;
+  return html`<span className="hb-info">Case closed ${I('scan-search')}</span><button className="ghost" onClick=${() => ask('pa', () => { clearPins(); setGame({ cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); })}>${ix(sure === 'pa' ? 'Play again? Click again' : '↺ Play again')}</button><button className="cta red" onClick=${() => setGame({ phase: 'lobby', mode: 'roulette' })}>${I('dices')} Back to the lobby</button>`;
 }
 
 // ---------- host bar ----------
@@ -891,9 +902,9 @@ function HostMenu({ invite, copied, items, ask, sure }) {
   useEffect(() => { if (!open) return; const off = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); }; const esc = e => e.key === 'Escape' && setOpen(false);
     document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc); return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); }; }, [open]);
   return html`<div className="hb-tools" ref=${box}>
-    <button className="hb-icon" onClick=${invite} title="Copy the invite link" aria-label="Copy the invite link">${copied ? '✓' : '🔗'}</button>
-    <button className=${'hb-icon' + (open ? ' on' : '')} onClick=${() => setOpen(o => !o)} aria-expanded=${open} aria-haspopup="menu" title="More host options" aria-label="More host options">⋯</button>
-    ${open ? html`<div className="hb-pop" role="menu">${items.map(it => html`<button key=${it.k} role="menuitem" className=${'hb-item' + (it.danger ? ' danger' : '') + (sure === it.k ? ' arm' : '')} onClick=${() => ask(it.k, () => { setOpen(false); it.fn(); })}>${sure === it.k ? it.ask : it.label}</button>`)}</div>` : null}
+    <button className="hb-icon" onClick=${invite} title="Copy the invite link" aria-label="Copy the invite link">${ix(copied ? '✓' : '🔗')}</button>
+    <button className=${'hb-icon' + (open ? ' on' : '')} onClick=${() => setOpen(o => !o)} aria-expanded=${open} aria-haspopup="menu" title="More host options" aria-label="More host options">${I('ellipsis')}</button>
+    ${open ? html`<div className="hb-pop" role="menu">${items.map(it => html`<button key=${it.k} role="menuitem" className=${'hb-item' + (it.danger ? ' danger' : '') + (sure === it.k ? ' arm' : '')} onClick=${() => ask(it.k, () => { setOpen(false); it.fn(); })}>${ix(sure === it.k ? it.ask : it.label)}</button>`)}</div>` : null}
   </div>`;
 }
 function HostBar({ ctx }) {
@@ -904,28 +915,28 @@ function HostBar({ ctx }) {
   const left = timeLeft(game, now), over = !!game.endAt && left === 0, running = !!game.endAt && left > 0;
   const voted = votes.filter(v => v.r === round && v.done).length;
   let main = null;
-  if (phase === 'lobby') main = html`<span className="gpick" role="group" aria-label="Choose the game"><button className=${mode === 'roulette' ? 'on' : ''} aria-pressed=${mode === 'roulette'} onClick=${() => setGame({ mode: 'roulette' })}>🎰 Roulette</button><button className=${mode === 'crime' ? 'on' : ''} aria-pressed=${mode === 'crime'} onClick=${() => setGame({ mode: 'crime' })}>🕵️ Crime</button><button className=${mode === 'copy' ? 'on' : ''} aria-pressed=${mode === 'copy'} onClick=${() => setGame({ mode: 'copy' })}>✍️ Microcopy</button></span>
-    <span className="hb-chip">👥 ${order.length} in the studio</span><button className="cta red" disabled=${!order.length} onClick=${() => { chime(); if (mode === 'crime') { clearPins(); setGame({ phase: 'crime', cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); } else if (mode === 'copy') { clearCopy(); setGame({ phase: 'copy', mRound: 0, mStage: 'intro', mEndAt: null }); } else setGame({ phase: 'play' }); }}>Start the show 🎬</button>`;
+  if (phase === 'lobby') main = html`<span className="gpick" role="group" aria-label="Choose the game"><button className=${mode === 'roulette' ? 'on' : ''} aria-pressed=${mode === 'roulette'} onClick=${() => setGame({ mode: 'roulette' })}>${I('dices')} Roulette</button><button className=${mode === 'crime' ? 'on' : ''} aria-pressed=${mode === 'crime'} onClick=${() => setGame({ mode: 'crime' })}>${I('scan-search')} Crime</button><button className=${mode === 'copy' ? 'on' : ''} aria-pressed=${mode === 'copy'} onClick=${() => setGame({ mode: 'copy' })}>${I('pen-line')} Microcopy</button></span>
+    <span className="hb-chip">${I('users')} ${order.length} in the studio</span><button className="cta red" disabled=${!order.length} onClick=${() => { chime(); if (mode === 'crime') { clearPins(); setGame({ phase: 'crime', cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); } else if (mode === 'copy') { clearCopy(); setGame({ phase: 'copy', mRound: 0, mStage: 'intro', mEndAt: null }); } else setGame({ phase: 'play' }); }}>Start the show ${I('clapperboard')}</button>`;
   else if (phase === 'crime') main = html`<${CrimeHostBar} ctx=${ctx} ask=${ask} sure=${sure}/>`;
   else if (phase === 'copy') main = html`<${CopyHostBar} ctx=${ctx} ask=${ask} sure=${sure}/>`;
   else if (phase === 'play') main = html`${current ? html`<span className="hb-info">Now: <b>${current.name}</b></span>
-      <button className="ghost" onClick=${() => spinFor(current.id)}>🎰 Spin for ${current.name}</button><button className="ghost" onClick=${() => skipFor(current.id)}>⏭ Skip</button>` : html`<span className="hb-info">Everyone has a challenge ✓</span>`}
+      <button className="ghost" onClick=${() => spinFor(current.id)}>${I('dices')} Spin for ${current.name}</button><button className="ghost" onClick=${() => skipFor(current.id)}>${I('skip-forward')} Skip</button>` : html`<span className="hb-info">Everyone has a challenge ${I('check')}</span>`}
     <button className="cta red" onClick=${() => allSpun ? (chime(), setGame({ phase: 'sketch', endAt: null, paused: null })) : ask('sk', () => setGame({ phase: 'sketch', endAt: null, paused: null }))}>${sure === 'sk' ? 'Not everyone spun. Go anyway?' : 'Go to sketch →'}</button>`;
   else if (phase === 'sketch') main = html`<span className="hb-info big">${fmt(left)}</span>
-    ${!game.endAt && game.paused == null ? html`<button className="cta" onClick=${() => { chime(); setGame({ endAt: snow() + SKETCH * 1000, paused: null }); }}>▶ Start the 6 minutes</button>`
-      : running ? html`<button className="cta" onClick=${() => setGame({ paused: left, endAt: null })}>⏸ Pause</button>` : game.paused != null ? html`<button className="cta" onClick=${() => setGame({ endAt: snow() + left * 1000, paused: null })}>▶ Resume</button>` : null}
+    ${!game.endAt && game.paused == null ? html`<button className="cta" onClick=${() => { chime(); setGame({ endAt: snow() + SKETCH * 1000, paused: null }); }}>${I('play')} Start the 6 minutes</button>`
+      : running ? html`<button className="cta" onClick=${() => setGame({ paused: left, endAt: null })}>${I('pause')} Pause</button>` : game.paused != null ? html`<button className="cta" onClick=${() => setGame({ endAt: snow() + left * 1000, paused: null })}>${I('play')} Resume</button>` : null}
     ${!over ? html`<button className="ghost" onClick=${() => game.endAt ? setGame({ endAt: game.endAt + 60000 }) : setGame({ paused: (game.paused ?? SKETCH) + 60 })}>+1 min</button>` : null}
-    ${game.endAt || game.paused != null ? html`<button className="ghost" onClick=${() => ask('rs', () => setGame({ endAt: null, paused: null }))}>${sure === 'rs' ? 'Reset the clock?' : '↺ Reset'}</button>` : null}
+    ${game.endAt || game.paused != null ? html`<button className="ghost" onClick=${() => ask('rs', () => setGame({ endAt: null, paused: null }))}>${ix(sure === 'rs' ? 'Reset the clock?' : '↺ Reset')}</button>` : null}
     <button className="cta red" onClick=${() => over ? setGame({ phase: 'share', sharer: 0 }) : ask('sh', () => setGame({ phase: 'share', sharer: 0 }))}>${sure === 'sh' ? 'Time isn’t up. Go anyway?' : 'Go to share →'}</button>`;
   else if (phase === 'share') { const s = Math.min(game.sharer || 0, Math.max(0, order.length - 1)); main = html`<span className="hb-info">On stage: <b>${order[s] ? order[s].name : '-'}</b> (${s + 1}/${order.length})</span>
     <button className="ghost" disabled=${s === 0} onClick=${() => setGame({ sharer: s - 1 })}>← Back</button>
     ${s < order.length - 1 ? html`<button className="cta" onClick=${() => setGame({ sharer: s + 1 })}>Next contestant →</button>` : html`<button className="cta red" onClick=${() => setGame({ phase: 'awards', reveal: null })}>Go to awards →</button>`}`; }
   else if (phase === 'awards') { const rev = game.reveal; main = rev == null ? html`<span className="hb-info">Votes in: <b>${voted} of ${order.length}</b></span>
-      <button className="cta red" onClick=${() => voted === order.length ? setGame({ reveal: AWARDS.length - 1, revealAt: snow() }) : ask('rv', () => setGame({ reveal: AWARDS.length - 1, revealAt: snow() }))}>${sure === 'rv' ? 'Not everyone voted. Reveal anyway?' : '🥁 Reveal the winners'}</button>`
-    : rev >= 0 ? html`<span className="hb-info">Award ${AWARDS.length - rev} of ${AWARDS.length}</span><button className="cta" onClick=${() => setGame(rev === 0 ? { reveal: -2 } : { reveal: rev - 1, revealAt: snow() })}>${rev === 0 ? 'Finish ✨' : 'Next award →'}</button><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`
-    : html`<span className="hb-info">That’s a wrap 🎬</span><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`; }
+      <button className="cta red" onClick=${() => voted === order.length ? setGame({ reveal: AWARDS.length - 1, revealAt: snow() }) : ask('rv', () => setGame({ reveal: AWARDS.length - 1, revealAt: snow() }))}>${ix(sure === 'rv' ? 'Not everyone voted. Reveal anyway?' : '🥁 Reveal the winners')}</button>`
+    : rev >= 0 ? html`<span className="hb-info">Award ${AWARDS.length - rev} of ${AWARDS.length}</span><button className="cta" onClick=${() => setGame(rev === 0 ? { reveal: -2 } : { reveal: rev - 1, revealAt: snow() })}>${ix(rev === 0 ? 'Finish ✨' : 'Next award →')}</button><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`
+    : html`<span className="hb-info">That’s a wrap ${I('clapperboard')}</span><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`; }
   return html`<div className="hostbar" role="region" aria-label="Host controls">
-    <span className="hb-tag">👑 Host</span><span className="hb-div" aria-hidden="true"></span>
+    <span className="hb-tag">${I('crown')} Host</span><span className="hb-div" aria-hidden="true"></span>
     <div className="hb-main">${main}</div>
     <${HostMenu} invite=${invite} copied=${copied} sure=${sure} items=${[
       phase !== 'crime' && phase !== 'copy' && phase !== 'lobby' ? { k: 'nr', label: '🔄 New round', ask: 'Start a new round? Click again', fn: () => { newRound(); clearReactions(); } } : null,
@@ -945,7 +956,7 @@ function StatusBar({ ctx }) {
   else if (phase === 'sketch' && !game.endAt && game.paused == null) t = '⏳ The host will start the clock in a moment.';
   else if (phase === 'sketch' && game.paused != null) t = '⏸ The host paused the clock.';
   else if (phase === 'awards' && game.reveal == null && votes.some(v => v.id === uid && v.r === round && v.done)) t = '🥁 Waiting for the host to reveal the winners…';
-  return t ? html`<div className="statusbar">${t}</div>` : null;
+  return t ? html`<div className="statusbar">${ix(t)}</div>` : null;
 }
 
 // ---------- stepper ----------
@@ -954,7 +965,7 @@ function Stepper({ phase, isOwner, go }) {
   return html`<nav className="stepper" aria-label="Game rounds">${PHASES.map(([k, l], i) => html`<${React.Fragment} key=${k}>
     ${i > 0 ? html`<span className=${'seg' + (i <= at ? ' done' : '')}></span>` : null}
     <button className=${'stp' + (i < at ? ' done' : i === at ? ' now' : '')} aria-current=${i === at ? 'step' : undefined} disabled=${!isOwner} title=${isOwner ? 'Go to ' + l : i === at ? 'You are here' : 'The host moves the game'} onClick=${() => isOwner && go(k)}>
-      <span className="dot">${i < at ? '✓' : i + 1}</span><span className="sl">${l}${i === at ? html`<small>now</small>` : null}</span></button></${React.Fragment}>`)}</nav>`;
+      <span className="dot">${ix(i < at ? '✓' : i + 1)}</span><span className="sl">${l}${i === at ? html`<small>now</small>` : null}</span></button></${React.Fragment}>`)}</nav>`;
 }
 
 // ---------- live cursors ----------
@@ -1134,11 +1145,11 @@ function App() {
   else body = phase === 'crime' ? html`<${Crime} key=${'cr' + (game.cScene || 0)} ctx=${ctx}/>` : phase === 'copy' ? html`<${Copy} key=${'cp' + (game.mRound || 0)} ctx=${ctx}/>` : phase === 'play' ? html`<${Spin} key=${'spin' + round} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} key=${'aw' + round} ctx=${ctx}/>`;
 
   return html`<${React.Fragment}>
-    <header><div className="logo">${look === 'crime' ? html`<b>🔍</b>UX CRIME UNIT` : look === 'copy' ? html`<b>✍️</b>COPY DESK` : html`<i></i>UX ROULETTE`}</div>
+    <header><div className="logo">${look === 'crime' ? html`<b>${I('search')}</b>UX CRIME UNIT` : look === 'copy' ? html`<b>${I('pen-line')}</b>COPY DESK` : html`<i></i>UX ROULETTE`}</div>
       ${me ? (look === 'copy' ? html`<${CopyStepper} game=${game} lobby=${phase !== 'copy'}/>` : crimeLook ? html`<${CrimeStepper} game=${game} lobby=${phase !== 'crime'}/>` : html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>`) : null}
       ${hostErr ? html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>` : null}
-      ${!me && host ? html`<span className="kbd">👑 Host: ${host.name}</span>` : null}
-      ${me ? html`<div className="row"><span className="kbd online">🟢 ${onlineN} online${host && !isOwner ? ' · 👑 ' + host.name : ''}</span><${MeChip} me=${me} i=${order.indexOf(me)} rename=${rename} online=${!!online[uid]}/></div>` : null}
+      ${!me && host ? html`<span className="kbd">${I('crown')} Host: ${host.name}</span>` : null}
+      ${me ? html`<div className="row"><span className="kbd online">${I('circle')} ${onlineN} online${ix(host && !isOwner ? ' · 👑 ' + host.name : '')}</span><${MeChip} me=${me} i=${order.indexOf(me)} rename=${rename} online=${!!online[uid]}/></div>` : null}
     </header>
     <main className=${me ? 'withbar' : ''}>${body}</main>
     ${me && isOwner ? html`<${HostBar} ctx=${ctx}/>` : me ? html`<${StatusBar} ctx=${ctx}/>` : null}
@@ -1151,16 +1162,16 @@ function App() {
 
 function ScenePreview({ n }) {
   const si = Math.min(Math.max(0, n - 1), SCENES.length - 1), sc = SCENES[si];
-  return html`<${React.Fragment}><header><div className="logo"><b>🔍</b>UX CRIME UNIT</div><span className="kbd">Answer key preview · not connected to the game</span></header>
-    <main><div className="crimeWrap"><div className="crimeHead"><div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${sc.brand} <span>${sc.title}</span></h1></div>
-      <div className="row">${SCENES.map((x, i) => html`<a key=${i} className=${'chip' + (i === si ? ' on' : '')} href=${'#scene-' + (i + 1)}>${x.brand} ${i + 1}</a>`)}</div></div>
+  return html`<${React.Fragment}><header><div className="logo"><b>${I('search')}</b>UX CRIME UNIT</div><span className="kbd">Answer key preview · not connected to the game</span></header>
+    <main><div className="crimeWrap"><div className="crimeHead"><div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${ix(sc.brand)} <span>${sc.title}</span></h1></div>
+      <div className="row">${ix(SCENES.map((x, i) => html`<a key=${i} className=${'chip' + (i === si ? ' on' : '')} href=${'#scene-' + (i + 1)}>${ix(x.brand)} ${i + 1}</a>`))}</div></div>
       <div className="crimeBody withList"><div className="sceneBox"><${Stage} si=${si}>${sc.crimes.map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`))}<//></div>
       <div className="reports">${sc.crimes.map((c, ci) => html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span></div></div>`)}</div></div></div></main><//>`;
 }
 function SceneCard({ n }) {
   const si = Math.min(Math.max(0, n - 1), SCENES.length - 1), sc = SCENES[si];
   return html`<div className="card">
-    <div className="cardHead"><span className="tape sm">SPOT THE UX CRIME · ${si + 1} / ${SCENES.length}</span><h1>${sc.brand} <span>${sc.title}</span></h1></div>
+    <div className="cardHead"><span className="tape sm">SPOT THE UX CRIME · ${si + 1} / ${SCENES.length}</span><h1>${ix(sc.brand)} <span>${sc.title}</span></h1></div>
     <div className="cardBody"><div><${Stage} si=${si}>${sc.crimes.map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`))}<//></div>
       <ol className="cardList">${sc.crimes.map((c, ci) => html`<li key=${ci}><span className="rnum">${ci + 1}</span><div><b>${c.st}</b><p>${c.s}</p></div></li>`)}</ol></div>
   </div>`;
