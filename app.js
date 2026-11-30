@@ -584,7 +584,7 @@ function Crime({ ctx }) {
           ${stage === 'search' && left === 0 ? html`<div className="sceneCover light"><div className="tape">⏱️ TIME’S UP</div></div>` : null}
           ${stage === 'reveal' ? sc.crimes.slice(0, rev).map((c, ci) => html`<div key=${'h' + ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`) : null}
           ${stage === 'reveal' ? order.flatMap(p => pinsList(allPins[p.id]?.[si]).map((pin, k) => html`<i key=${p.id + k} className="pin other" title=${p.name} style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1), background: color(p.id) }}></i>`)) : null}
-          ${stage === 'search' ? mine.map((pin, k) => html`<span key=${'m' + k} className="pin mine" style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1) }}>${k + 1}</span>`) : null}
+          ${stage === 'search' ? mine.map((pin, k) => html`<span key=${'m' + k} className="pin mine" style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1) }}><b>${k + 1}</b></span>`) : null}
         <//>
         ${stage === 'search' && searching ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 8 }}>Tap a UX crime to drop a pin. Tap your pin again to remove it. Other players can’t see your pins.</p>` : null}
       </div>
@@ -870,4 +870,18 @@ function App() {
   </${React.Fragment}>`;
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+function ScenePreview({ n }) {
+  const si = Math.min(Math.max(0, n - 1), SCENES.length - 1), sc = SCENES[si];
+  return html`<${React.Fragment}><header><div className="logo"><i></i>UX ROULETTE</div><span className="kbd">Answer key preview · not connected to the game</span></header>
+    <main><div className="crimeWrap"><div className="crimeHead"><div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${sc.brand} <span>${sc.title}</span></h1></div>
+      <div className="row">${SCENES.map((x, i) => html`<a key=${i} className=${'chip' + (i === si ? ' on' : '')} href=${'#scene-' + (i + 1)}>${x.brand} ${i + 1}</a>`)}</div></div>
+      <div className="crimeBody withList"><div className="sceneBox"><${Stage} si=${si}>${sc.crimes.map((c, ci) => html`<div key=${ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`)}<//></div>
+      <div className="reports">${sc.crimes.map((c, ci) => html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span></div></div>`)}</div></div></div></main><//>`;
+}
+function Root() {
+  const [h, setH] = useState(location.hash);
+  useEffect(() => { const f = () => setH(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  const m = /^#scene-(\d)$/.exec(h);
+  return m ? html`<${ScenePreview} n=${+m[1]}/>` : html`<${App}/>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${Root}/>`);
