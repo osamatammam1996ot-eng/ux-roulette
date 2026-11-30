@@ -168,6 +168,15 @@
               },
               "ps": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "kd": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "bu": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "fq": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
               }
             }
           }

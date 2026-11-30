@@ -584,6 +584,17 @@ function useSwitches(on, onChange) {
   return n;
 }
 const AiTag = ({ why }) => html`<span className="aitag" title=${why}>🤖 AI ALERT</span>`;
+// "sus meter" for a written answer: returns the stats plus the reasons it looks machine-made (if any)
+function aiCheck(a, text) {
+  const n = (text || '').length, num = k => (Number.isFinite(a[k]) ? a[k] : null);
+  const ty = num('ty'), sw = a.sw || 0, ps = a.ps || 0, kd = num('kd'), bu = num('bu'), fq = num('fq');
+  const fast = ty != null && n > 20 && n / Math.max(ty, 1) > 8;
+  const noKeys = kd != null && n >= 12 && kd < n * 0.5;
+  const jump = bu != null && bu >= 15;
+  const robot = fq != null && fq >= 8;
+  const why = [ps ? 'pasted' : '', noKeys ? 'text appeared without typing (' + kd + ' key presses for ' + n + ' characters)' : '', jump && !ps ? bu + ' characters landed at once' : '', robot ? 'robot-speed typing rhythm' : '', fast && !noKeys ? 'typed impossibly fast' : '', sw >= 2 ? 'left the tab ' + sw + ' times' : ''].filter(Boolean).join(', ');
+  return { ty, sw, ps, kd, fast: fast || noKeys || jump || robot, why };
+}
 const secs = ms => { const v = Math.max(0, Math.round(ms / 1000)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
 function scoreScene(si, order, allPins) {
   const sc = SCENES[si], res = {};
@@ -752,10 +763,12 @@ function Copy({ ctx }) {
   const saved = ansOf(ans, uid, ri);
   const [draft, setDraft] = useState(null);
   const text = draft == null ? saved : draft;
-  const firstK = useRef(0), lastK = useRef(0), pasted = useRef(0);
+  const firstK = useRef(0), lastK = useRef(0), pasted = useRef(0), keys = useRef(0), burst = useRef(0), quick = useRef(0), prevLen = useRef(0);
   const swC = useSwitches(writing, n => { if (saved) safe(update(ref(dbRef.current, base + 'answers/' + uid + '/' + ri), { sw: n })); });
-  const stats = () => ({ ty: firstK.current ? Math.round((lastK.current - firstK.current) / 1000) : 0, sw: swC.current, ps: pasted.current });
-  const typed = v => { const t = Date.now(); if (!firstK.current) firstK.current = t; lastK.current = t; setDraft(v); };
+  const stats = () => ({ ty: firstK.current ? Math.round((lastK.current - firstK.current) / 1000) : 0, sw: swC.current, ps: pasted.current, kd: Math.min(keys.current, 99999), bu: burst.current, fq: Math.min(quick.current, 99999) });
+  // how the text arrived: people add ~1 character per key press; tools and pastes drop whole chunks at once
+  const typed = v => { const t = Date.now(); if (lastK.current && t - lastK.current < 20) quick.current += 1; if (!firstK.current) firstK.current = t; lastK.current = t;
+    const d = v.length - prevLen.current; if (d > burst.current) burst.current = Math.min(d, 99999); prevLen.current = v.length; setDraft(v); };
   const submit = (t = text) => { const v = String(t || '').replace(/\s+/g, ' ').trim().slice(0, COPY_MAX); if (!v || stage !== 'write') return; safe(set(ref(dbRef.current, base + 'answers/' + uid + '/' + ri), { text: v, t: snow(), ...stats() })); setDraft(v); };
   // pencils down: auto-submit an unsent draft as the clock hits zero
   const prevLeft = useRef(left);
@@ -789,7 +802,7 @@ function Copy({ ctx }) {
   else if (stage === 'write') { mockText = text; mockBad = false;
     right = html`<div className="cpanel"><div className="lab">The original</div><div className="badquote sm">“${p.bad}”</div>
       <label className="lab" htmlFor="cin">Your rewrite</label>
-      <textarea id="cin" className="cin" maxLength=${COPY_MAX} disabled=${!writing} placeholder="Clear, kind, and tells people what to do next…" value=${text} onPaste=${() => { pasted.current += 1; }} onDrop=${() => { pasted.current += 1; }} onInput=${e => typed(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}></textarea>
+      <textarea id="cin" className="cin" maxLength=${COPY_MAX} disabled=${!writing} placeholder="Clear, kind, and tells people what to do next…" value=${text} onPaste=${() => { pasted.current += 1; }} onDrop=${() => { pasted.current += 1; }} onInput=${e => typed(e.target.value)} onKeyDown=${e => { keys.current += 1; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}></textarea>
       <div className="row" style=${{ justifyContent: 'space-between' }}><span className="kbd">${text.length}/${COPY_MAX}${saved ? (saved === text.trim() ? ' · ✓ Submitted' : ' · Not sent yet') : ''}</span>
         <button className="cta" disabled=${!writing || !text.trim() || saved === text.trim()} onClick=${() => submit()}>${saved ? 'Update ✍️' : 'Submit ✍️'}</button></div>
       <p className="kbd">${writing ? 'You can edit until time’s up. Your preview updates on the left.' : 'Pencils down! Voting starts in a moment.'}</p></div>`; }
@@ -804,8 +817,8 @@ function Copy({ ctx }) {
     right = html`<div className="cpanel"><div className="lab">The votes are in</div>
       <div className="cgrid one">${ranked.map(e => html`<div key=${e.id} className=${'ccard' + (sc[e.id].win ? ' win' : '')}>
           <span className="lt">${e.L} · <${Av} p=${e.p} i=${order.indexOf(e.p)}/> ${e.p.name}${sc[e.id].win ? ' · 👑 Crowd favourite' : ''}</span><span>${e.text}</span>
-          <span className="vc">🗳️ ${sc[e.id].votes} vote${sc[e.id].votes === 1 ? '' : 's'} · +${sc[e.id].pts}</span>${(() => { const a = (ans[e.id] || {})[ri] || {}; const ty = Number.isFinite(a.ty) ? a.ty : null, sw = a.sw || 0, ps = a.ps || 0, fast = ty != null && e.text.length > 40 && e.text.length / Math.max(ty, 1) > 8; const why = [ps ? 'pasted' : '', fast ? 'typed impossibly fast' : '', sw >= 2 ? 'left the tab ' + sw + ' times' : ''].filter(Boolean).join(', ');
-            return html`<span className=${'st2' + (fast || ps ? ' warn' : '')}>${ty != null ? html`${fast ? '⚡' : '⌨️'} ${e.text.length} chars in ${ty} s` : null}${sw ? ' · 👀 ' + sw + ' tab switch' + (sw === 1 ? '' : 'es') : ''}${ps ? ' · 📋 pasted' : ''}</span>${why ? html`<${AiTag} why=${'Suspicious: ' + why}/>` : null}`; })()}</div>`)}
+          <span className="vc">🗳️ ${sc[e.id].votes} vote${sc[e.id].votes === 1 ? '' : 's'} · +${sc[e.id].pts}</span>${(() => { const a = (ans[e.id] || {})[ri] || {}; const v = aiCheck(a, e.text), { ty, sw, ps, kd, fast } = v, why = v.why;
+            return html`<span className=${'st2' + (fast || ps ? ' warn' : '')}>${ty != null ? html`${fast ? '⚡' : '⌨️'} ${e.text.length} chars in ${ty} s${kd != null ? ' · ' + kd + ' key presses' : ''}` : null}${sw ? ' · 👀 ' + sw + ' tab switch' + (sw === 1 ? '' : 'es') : ''}${ps ? ' · 📋 pasted' : ''}</span>${why ? html`<${AiTag} why=${'Suspicious: ' + why}/>` : null}`; })()}</div>`)}
         ${entries.length ? null : html`<p className="kbd">Nobody wrote anything this round 😶</p>`}</div>
       <${EditorPick} p=${p}/>
       <div className="lab" style=${{ marginTop: 10 }}>Standings</div>
