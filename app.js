@@ -165,14 +165,17 @@ function WaitingRoom({ ctx }) {
     try { await join(name); applause(1.4); } catch (er) { toast('Could not join. Check your connection and try again.'); } setBusy(false); };
   const unlock = async () => { if (!code.trim()) return; setHostMsg('Checking…'); const ok = await hostLogin(code.trim()); setHostMsg(ok ? '' : 'That host code is not right.'); if (ok) { setHostOpen(false); setCode(''); chime(); } };
   const started = game.phase && game.phase !== 'lobby';
+  const crimeMode = game.mode === 'crime';
   const color = AV[order.length % AV.length];
   return html`<div className="room">
     <div className="cover">
-      <${Wheel} rot=${[0, 0, 0]} idle=${true} label="UX"/>
+      ${crimeMode ? html`<${CaseArt}/>` : html`<${Wheel} rot=${[0, 0, 0]} idle=${true} label="UX"/>`}
       <div className="console join">
-        <div className="onair">● ${started ? 'Show in progress' : 'Waiting room'}</div>
-        <div className="title">UX<br/>Roulette</div>
-        <p className="sub">The design game show. Spin a user, a problem and a screen, sketch your solution, then win the crowd.</p>
+        <div className="onair">● ${started ? (crimeMode ? 'Investigation in progress' : 'Show in progress') : crimeMode ? 'Case briefing' : 'Waiting room'}</div>
+        ${crimeMode ? html`<div className="title">Spot the<br/>UX Crime</div>
+        <p className="sub">The detective round. ${SCENES.length} app screens hide ${SCENES.reduce((n, x) => n + x.crimes.length, 0)} UX crimes. Pin them before the clock runs out, then see who caught what.</p>`
+        : html`<div className="title">UX<br/>Roulette</div>
+        <p className="sub">The design game show. Spin a user, a problem and a screen, sketch your solution, then win the crowd.</p>`}
         ${me ? html`<div className="incard">
             <div className="row"><span className="av big" style=${{ background: AV[order.indexOf(me) % AV.length] }}>${me.name[0].toUpperCase()}</span>
               <div><b className="inname">You’re in, ${me.name}!</b><div className="kbd">${isOwner ? 'You’re the host. Start the show from the host bar below when everyone is here.' : 'Sit tight. The host starts the show when everyone is here.'}</div></div></div>
@@ -182,7 +185,7 @@ function WaitingRoom({ ctx }) {
             <label htmlFor="nm" className="lab" style=${{ color: 'var(--gold)' }}>Take a seat: your name</label>
             <div className="row"><span className="av big" style=${{ background: color }}>${(name.trim()[0] || '?').toUpperCase()}</span>
               <input id="nm" ref=${inp} className="nameIn" maxLength="24" autoComplete="off" placeholder="Type your name" value=${name} onInput=${e => setName(e.target.value)}/>
-              <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : 'Join the show 🎤'}</button></div>
+              <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : crimeMode ? 'Join the squad 🕵️' : 'Join the show 🎤'}</button></div>
             ${started ? html`<p className="kbd">The show has already started. You’ll join as contestant #${order.length + 1}.</p>` : null}
           </form>`}
         <div className="upnext">🎮 Up next: <b>${game.mode === 'crime' ? '🕵️ Spot the UX Crime' : '🎰 UX Roulette'}</b></div>
@@ -203,6 +206,14 @@ function WaitingRoom({ ctx }) {
     ${game.mode === 'crime' ? html`<div className="how">${[['🚨', 'Crime scene', 'A made-up app screen hides 5 UX crimes.'], ['🔍', 'Search', '45 seconds, 6 pins. These crimes are subtle: read carefully.'], ['🕵️', 'Reveal', 'The host exposes each crime and who caught it.'], ['🏆', 'Score', '+100 per crime, +50 if you found it first, −20 per wrong pin.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>` : null}
     ${game.mode === 'crime' ? null : html`<div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>`}
   </div>`;
+}
+
+function CaseArt() {
+  const total = SCENES.reduce((n, x) => n + x.crimes.length, 0);
+  return html`<div className="caseArt" aria-hidden="true"><div className="folder"><div className="tab">CASE FILE · UX-${SCENES.length}${total}</div><div className="stamp">CLASSIFIED</div>
+    <div className="pols">${SCENES.map((x, i) => html`<div key=${i} className="pol" style=${{ '--r': ((i * 37) % 9 - 4) + 'deg' }}><span>${x.brand}</span><small>${x.boss ? '☠️ Boss' : 'Scene ' + (i + 1)}</small></div>`)}</div>
+    <div className="facts">${SCENES.length} scenes · ${total} crimes · ${SEARCH_S}s each</div></div>
+    <div className="tapeX">${[0, 1, 2, 3].map(i => html`<b key=${i}>CRIME SCENE · DO NOT CROSS</b> `)}</div><div className="lens">🔍</div></div>`;
 }
 
 // ---------- contestants list ----------
@@ -665,8 +676,8 @@ function FinalBoard({ rank, order, react }) {
   </div>`;
 }
 
-function CrimeStepper({ game }) {
-  const si = game.cScene || 0, stage = game.cStage || 'intro';
+function CrimeStepper({ game, lobby }) {
+  const si = lobby ? -1 : game.cScene || 0, stage = lobby ? 'intro' : game.cStage || 'intro';
   const steps = [...SCENES.map((s, i) => [i, s.brand]), ['f', '🏆']];
   return html`<nav className="stepper" aria-label="Crime scenes">${steps.map(([k, e], i) => { const done = stage === 'final' ? k !== 'f' : i < si; const now = stage === 'final' ? k === 'f' : i === si;
     return html`<${React.Fragment} key=${k}>${i > 0 ? html`<span className=${'seg' + (done || now ? ' done' : '')}></span>` : null}<span className=${'stp' + (done ? ' done' : now ? ' now' : '')}><span className="dot">${done ? '✓' : e}</span><span className="sl">${k === 'f' ? 'Final' : 'Scene ' + (i + 1)}${now ? html`<small>${{ intro: 'get ready', search: 'searching', reveal: 'reveal', board: 'scores', final: 'now' }[stage]}</small>` : null}</span></span><//>`; })}</nav>`;
@@ -918,7 +929,7 @@ function App() {
 
   return html`<${React.Fragment}>
     <header><div className="logo">${crimeLook ? html`<b>🔍</b>UX CRIME UNIT` : html`<i></i>UX ROULETTE`}</div>
-      ${me ? (phase === 'crime' ? html`<${CrimeStepper} game=${game}/>` : html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>`) : null}
+      ${me ? (crimeLook ? html`<${CrimeStepper} game=${game} lobby=${phase !== 'crime'}/>` : html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>`) : null}
       ${hostErr ? html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>` : null}
       ${!me && host ? html`<span className="kbd">👑 Host: ${host.name}</span>` : null}
       ${me ? html`<div className="row"><span className="kbd online">🟢 ${onlineN} online${host && !isOwner ? ' · 👑 ' + host.name : ''}</span><${MeChip} me=${me} i=${order.indexOf(me)} rename=${rename} online=${!!online[uid]}/></div>` : null}

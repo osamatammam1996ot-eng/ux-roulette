@@ -348,7 +348,7 @@ body.crime .logo{color:#FACC15;text-shadow:0 0 14px rgba(250,204,21,.35)}
 .logo b{font-size:24px;line-height:1}
 body.crime .steps button[aria-current=true],body.crime .stp.now .dot,body.crime .cta.red,body.crime .yourturn,body.crime .onair{background:#FACC15;color:#111;box-shadow:0 0 0 4px rgba(250,204,21,.18),0 6px 24px rgba(250,204,21,.3)}
 body.crime .seg.done,body.crime .bar i{background:#FACC15}
-body.crime h1 span,body.crime .winner{background:linear-gradient(90deg,#FEF3C7,#FACC15)}
+body.crime h1 span,body.crime .winner{background-image:linear-gradient(90deg,#FEF3C7,#FACC15)}
 body.crime .hostbar,body.crime .statusbar{background:rgba(8,12,22,.94);border-color:rgba(250,204,21,.45)}
 body.crime .hb-tag{background:rgba(250,204,21,.14)}
 body.crime .kbd,body.crime .sub,body.crime .lab,body.crime .rp,body.crime .hb-info,body.crime .crimeClock .big,body.crime .hb-info.big{font-family:'Special Elite','Courier New',monospace}
@@ -367,6 +367,21 @@ body.crime .final>.tape{background:none;color:#EF4444;border:5px solid #EF4444;b
 @keyframes stamp{from{transform:rotate(-7deg) scale(2.6);opacity:0}to{transform:rotate(-7deg) scale(1);opacity:1}}
 .torch{position:absolute;inset:0;pointer-events:none;--tx:-999px;--ty:-999px;background:radial-gradient(circle var(--tr,90px) at var(--tx) var(--ty),transparent 0,transparent 62%,rgba(2,4,9,.985) 100%)}
 @media(prefers-reduced-motion:reduce){body.crime.hunt .siren{animation:none;opacity:.18}body.crime .final>.tape{animation:none}}
+
+.caseArt{position:relative;width:min(540px,100%);aspect-ratio:1/1;display:grid;place-items:center;justify-self:center}
+.caseArt .folder{position:relative;width:86%;background:linear-gradient(#E6D7B4,#D3BE90);border-radius:6px 18px 18px 18px;box-shadow:0 30px 60px rgba(0,0,0,.55);transform:rotate(-4deg);padding:44px 7% 30px;color:#2A2016}
+.caseArt .tab{position:absolute;top:-30px;left:0;background:#DCCA9F;padding:6px 18px;border-radius:10px 10px 0 0;font:15px 'Special Elite',monospace}
+.caseArt .stamp{position:absolute;top:14px;right:18px;color:#DC2626;border:3px solid #DC2626;border-radius:6px;padding:2px 10px;font:400 17px Bungee,sans-serif;transform:rotate(8deg);opacity:.85}
+.caseArt .pols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.caseArt .pol{background:#fff;padding:7px 7px 5px;box-shadow:0 6px 14px rgba(0,0,0,.3);display:grid;justify-items:center;gap:4px;transform:rotate(var(--r))}
+.caseArt .pol span{width:100%;aspect-ratio:4/3;background:#0F172A;display:grid;place-items:center;font-size:clamp(20px,3vw,30px);border-radius:2px}
+.caseArt .pol small{font:12px 'Special Elite',monospace;color:#333}
+.caseArt .facts{margin-top:20px;font:16px 'Special Elite',monospace}
+.caseArt .tapeX{position:absolute;left:-4%;right:-4%;top:64%;transform:rotate(-11deg);background:repeating-linear-gradient(-45deg,#FACC15 0 18px,#111 18px 22px,#FACC15 22px 40px);font:400 15px Bungee,sans-serif;white-space:nowrap;overflow:hidden;padding:8px 0;box-shadow:0 8px 20px rgba(0,0,0,.4);text-align:center}
+.caseArt .tapeX b{background:#FACC15;color:#111;padding:2px 10px;font-weight:400}
+.caseArt .lens{position:absolute;right:0;top:2%;font-size:84px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5));animation:lens 6s ease-in-out infinite alternate}
+@keyframes lens{from{transform:translate(0,0) rotate(-8deg)}to{transform:translate(-30px,24px) rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.caseArt .lens{animation:none}}
 </style>
 </head>
 <body>
@@ -375,6 +390,6 @@ body.crime .final>.tape{background:none;color:#EF4444;border:5px solid #EF4444;b
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>
