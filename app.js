@@ -388,127 +388,140 @@ const T = (x, y, text, st) => html`<div className="el" style=${{ left: x, top: y
 const IN = (x, y, w, val, st) => B(x, y, w, 44, { border: '1.5px solid #D9DCE3', borderRadius: 10, background: '#fff', padding: '0 14px', display: 'flex', alignItems: 'center', fontSize: 15, color: '#111827', ...(st || {}) }, val);
 const BTN = (x, y, w, h, label, st) => B(x, y, w, h, { borderRadius: 12, display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 16, background: '#4F46E5', color: '#fff', ...(st || {}) }, label);
 const LBL = (x, y, text) => T(x, y, text, { fontSize: 13, fontWeight: 600, color: '#374151' });
-const PHONE = kids => html`${B(310, 6, 380, 613, { background: '#0B1020', borderRadius: 48, boxShadow: '0 30px 60px rgba(0,0,0,.45)' })}${B(322, 18, 356, 589, { background: '#fff', borderRadius: 38, overflow: 'hidden' })}${T(346, 30, '9:41', { fontSize: 13, fontWeight: 700, color: '#111' })}${T(612, 30, '▂▄▆ 🔋', { fontSize: 11, color: '#111' })}${kids}`;
+const PHONE = (kids, clock = '9:41') => html`${B(310, 6, 380, 613, { background: '#0B1020', borderRadius: 48, boxShadow: '0 30px 60px rgba(0,0,0,.45)' })}${B(322, 18, 356, 589, { background: '#fff', borderRadius: 38, overflow: 'hidden' })}${T(346, 30, clock, { fontSize: 13, fontWeight: 700, color: '#111' })}${T(612, 30, '▂▄▆ 🔋', { fontSize: 11, color: '#111' })}${kids}`;
 
 const SCENES = [
   { title: 'QuickCart checkout', brand: '🛒', kind: 'Website',
     draw: () => html`${B(0, 0, CW, CH, { background: '#F4F6FB' })}
       ${B(0, 0, CW, 64, { background: '#fff', borderBottom: '1px solid #E5E7EB' })}${T(32, 18, '🛒 QuickCart', { fontSize: 22, fontWeight: 800, color: '#111827' })}
-      ${T(650, 22, html`<span style=${{ color: '#9CA3AF' }}>Cart  ›  </span><span style=${{ color: '#4F46E5', fontWeight: 800 }}>Shipping</span><span style=${{ color: '#9CA3AF' }}>  ›  Payment</span>`, { fontSize: 14 })}
-      ${B(32, 88, 580, 510, { background: '#fff', borderRadius: 18, boxShadow: '0 6px 24px rgba(17,24,39,.08)' })}
-      ${T(56, 108, 'Payment', { fontSize: 24, fontWeight: 800, color: '#111827' })}
-      ${LBL(56, 150, 'Name on card')}${IN(56, 170, 532, 'Mona Adel')}
-      ${LBL(56, 228, 'Card number')}${IN(56, 248, 532, '4921  ••••  ••••  7730')}
-      ${LBL(56, 306, 'Expiry (MM/YY)')}${IN(56, 326, 250, 'MM / YYYY', { color: '#9CA3AF' })}${LBL(338, 306, 'CVV')}${IN(338, 326, 250, '•••')}
-      ${B(56, 394, 18, 18, { border: '1.5px solid #CBD5E1', borderRadius: 4 })}${T(84, 393, 'Save this card for next time', { fontSize: 14, color: '#374151' })}
-      ${B(58, 433, 13, 13, { background: '#94A3B8', borderRadius: 3, color: '#fff', fontSize: 9, display: 'grid', placeItems: 'center' }, '✓')}${T(78, 431, 'Keep me posted about partner offers', { fontSize: 12, color: '#94A3B8' })}
-      ${BTN(56, 500, 532, 54, 'Continue')}
-      ${T(56, 566, 'Back to shipping', { fontSize: 13, color: '#4F46E5', textDecoration: 'underline' })}
-      ${B(640, 88, 328, 510, { background: '#fff', borderRadius: 18, boxShadow: '0 6px 24px rgba(17,24,39,.08)' })}
-      ${T(664, 108, 'Order summary', { fontSize: 18, fontWeight: 800, color: '#111827' })}
-      ${T(664, 154, '🎧 Wireless earbuds', { fontSize: 15, color: '#374151' })}${T(860, 154, '1,499 EGP', { fontSize: 15, color: '#111827', fontWeight: 700 })}
-      ${T(664, 188, '📱 Phone case', { fontSize: 15, color: '#374151' })}${B(772, 189, 42, 18, { background: '#FEE2E2', color: '#B91C1C', borderRadius: 6, fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }, '−20%')}${T(876, 188, '249 EGP', { fontSize: 15, color: '#111827', fontWeight: 700 })}
-      ${B(664, 226, 280, 1, { background: '#E5E7EB' })}
-      ${T(664, 248, 'Subtotal', { fontSize: 15, color: '#374151' })}${T(862, 248, '1,698 EGP', { fontSize: 15, color: '#111827', fontWeight: 700 })}
-      ${T(664, 282, 'Delivery', { fontSize: 15, color: '#374151' })}${T(908, 282, 'Free', { fontSize: 15, color: '#059669', fontWeight: 700 })}
-      ${B(664, 316, 280, 1, { background: '#E5E7EB' })}
-      ${T(664, 334, 'Total', { fontSize: 18, color: '#111827', fontWeight: 800 })}${T(848, 334, '1,698 EGP', { fontSize: 18, color: '#111827', fontWeight: 800 })}
-      ${T(664, 540, '🔒 Secure payment · 30-day returns', { fontSize: 13, color: '#059669', fontWeight: 600 })}`,
+      ${T(650, 22, html`<span style=${{ color: '#9CA3AF' }}>Cart  ›  Shipping  ›  </span><span style=${{ color: '#4F46E5', fontWeight: 800 }}>Payment</span>`, { fontSize: 14 })}
+      ${B(0, 64, CW, 28, { background: '#EEF2FF', color: '#3730A3', fontSize: 13, fontWeight: 600, display: 'grid', placeItems: 'center' }, '🚚 Free delivery on all orders over 2,000 EGP')}
+      ${B(32, 104, 580, 500, { background: '#fff', borderRadius: 18, boxShadow: '0 6px 24px rgba(17,24,39,.08)' })}
+      ${T(56, 122, 'Payment', { fontSize: 24, fontWeight: 800, color: '#111827' })}
+      ${LBL(56, 164, 'Name on card')}${IN(56, 184, 532, 'Mona Adel')}
+      ${LBL(56, 240, 'Card number')}${IN(56, 260, 532, html`<span style=${{ flex: 1 }}>4921  ••••  ••••  7730</span><b style=${{ color: '#1A1F71', fontStyle: 'italic', fontSize: 16 }}>VISA</b>`)}
+      ${LBL(56, 316, 'Expiry (MM/YY)')}${IN(56, 336, 250, 'MM / YYYY', { color: '#9CA3AF' })}${LBL(338, 316, 'CVV')}${IN(338, 336, 250, '•••')}
+      ${B(56, 400, 18, 18, { border: '1.5px solid #CBD5E1', borderRadius: 4 })}${T(84, 399, 'Save this card for next time', { fontSize: 14, color: '#374151' })}
+      ${B(58, 437, 13, 13, { background: '#94A3B8', borderRadius: 3, color: '#fff', fontSize: 9, display: 'grid', placeItems: 'center' }, '✓')}${T(78, 435, 'Keep me posted about partner offers', { fontSize: 12, color: '#94A3B8' })}
+      ${BTN(56, 520, 532, 54, 'Pay 2,024 EGP')}
+      ${T(56, 582, 'Back to shipping', { fontSize: 13, color: '#4F46E5', textDecoration: 'underline' })}
+      ${B(640, 104, 328, 500, { background: '#fff', borderRadius: 18, boxShadow: '0 6px 24px rgba(17,24,39,.08)' })}
+      ${T(664, 122, 'Order summary', { fontSize: 18, fontWeight: 800, color: '#111827' })}
+      ${T(664, 164, '🎧 Wireless earbuds', { fontSize: 15, color: '#374151' })}${T(872, 164, '1,499', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 196, '📱 Phone case × 2', { fontSize: 15, color: '#374151' })}${B(796, 197, 40, 18, { background: '#FEE2E2', color: '#B91C1C', borderRadius: 6, fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }, '−20%')}${T(888, 196, '498', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 228, '🔌 USB-C cable', { fontSize: 15, color: '#374151' })}${T(888, 228, '150', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${B(664, 262, 280, 1, { background: '#E5E7EB' })}
+      ${T(664, 278, 'Subtotal', { fontSize: 15, color: '#374151' })}${T(872, 278, '2,147', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 306, 'Coupon SAVE10 (−10%)', { fontSize: 15, color: '#374151' })}${T(882, 306, '−150', { fontSize: 15, color: '#059669', fontWeight: 700 })}
+      ${T(664, 336, 'Delivery', { fontSize: 15, color: '#374151' })}${T(896, 336, '45', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${B(664, 370, 280, 1, { background: '#E5E7EB' })}
+      ${T(664, 386, 'Total (EGP)', { fontSize: 18, color: '#111827', fontWeight: 800 })}${T(876, 386, '2,042', { fontSize: 18, color: '#111827', fontWeight: 800 })}
+      ${T(664, 560, '🔒 Secure payment · 30-day returns', { fontSize: 13, color: '#059669', fontWeight: 600 })}`,
     crimes: [
-      { r: [50, 425, 340, 28], t: 'Pre-ticked partner offers', st: 'Pre-ticked consent', s: 'A small grey box sharing you with partners is already ticked.', d: 'The opt-in is pre-checked and styled to fade into the background. Consent must be an active choice.', p: 'Dark pattern · privacy' },
-      { r: [656, 240, 304, 122], t: 'The subtotal is wrong', st: 'Wrong subtotal', s: '1,499 + 249 is 1,748, not 1,698.', d: 'The maths doesn’t add up. Wrong numbers on a payment screen destroy trust instantly.', p: 'Accuracy · trust' },
-      { r: [50, 494, 544, 66], t: '“Continue” charges the card', st: 'Vague pay button', s: '“Continue” actually takes the money.', d: 'The final payment button should say exactly what happens: “Pay 1,748 EGP”.', p: 'Clear labels · user control' },
-      { r: [50, 300, 262, 76], t: 'Label and hint disagree', st: 'Format mismatch', s: 'Label says MM/YY, the field asks for MM/YYYY.', d: 'Contradictory format instructions guarantee input errors.', p: 'Consistency · error prevention' },
-      { r: [636, 12, 344, 40], t: 'Breadcrumb shows the wrong step', st: 'Wrong step highlighted', s: 'You’re on Payment, but “Shipping” is highlighted.', d: 'Wayfinding says you’re somewhere you’re not, which makes people doubt where they are.', p: 'Visibility of system status' },
+      { r: [50, 428, 360, 30], t: 'Pre-ticked partner offers', st: 'Pre-ticked consent', s: 'A faded grey box sharing you with partners is already ticked.', d: 'The opt-in is pre-checked and styled to fade away. Consent must be an active choice.', p: 'Dark pattern · privacy' },
+      { r: [656, 300, 304, 28], t: 'The coupon maths is wrong', st: 'Wrong discount', s: '10% of 2,147 is 215, not 150.', d: 'The customer is quietly short-changed. Wrong numbers on a payment screen destroy trust.', p: 'Accuracy · trust' },
+      { r: [656, 331, 304, 30], r2: [300, 64, 400, 28], t: 'Charged for “free” delivery', st: 'Broken promise', s: 'Free over 2,000, but a 2,147 order pays 45 delivery.', d: 'The banner makes a promise the summary breaks. Users feel tricked at the last step.', p: 'Consistency · trust' },
+      { r: [50, 514, 544, 66], r2: [656, 376, 304, 40], t: 'Button and total disagree', st: 'Amount mismatch', s: 'Total says 2,042, the button says Pay 2,024.', d: 'Two digits swapped. Which amount will actually be charged?', p: 'Consistency · error prevention' },
+      { r: [50, 310, 262, 76], t: 'Label and hint disagree', st: 'Format mismatch', s: 'Label says MM/YY, the field asks for MM/YYYY.', d: 'Contradictory format instructions guarantee input errors.', p: 'Consistency · error prevention' },
     ] },
   { title: 'BankBuddy money transfer', brand: '💸', kind: 'Mobile app',
     draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#E0E7FF,#F5F3FF)' })}${PHONE(html`
-      ${T(346, 62, 'Send money', { fontSize: 24, fontWeight: 800, color: '#111827' })}
-      ${LBL(346, 104, 'To')}
-      ${B(346, 124, 308, 60, { background: '#F3F4F6', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', fontSize: 15, color: '#111827', fontWeight: 600 }, html`<span style=${{ width: 34, height: 34, borderRadius: 17, background: '#C7D2FE', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 800, color: '#3730A3' }}>SA</span><span>Sara A.  ·  ••4821</span>`)}
-      ${LBL(346, 196, 'Amount')}
-      ${B(346, 216, 308, 66, { border: '2px solid #6366F1', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 32, fontWeight: 800, color: '#111827' }, html`<span>1,500</span><span style=${{ fontSize: 16, color: '#6B7280' }}>EGP</span>`)}
-      ${T(346, 290, 'Available balance: 1,200 EGP', { fontSize: 12, color: '#6B7280' })}
-      ${IN(346, 318, 308, 'Add a note (optional)', { color: '#9CA3AF' })}
-      ${B(346, 376, 308, 44, { background: '#F9FAFB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', fontSize: 14, color: '#111827' }, html`<span>Frequency</span><span style=${{ fontWeight: 700 }}>Monthly ▾</span>`)}
-      ${T(346, 430, html`Fees: <u>see terms</u>`, { fontSize: 12, color: '#6B7280' })}
-      ${T(346, 458, '⚡ Arrives instantly', { fontSize: 13, color: '#059669', fontWeight: 700 })}
-      ${BTN(346, 500, 308, 52, 'Done')}
-      ${T(476, 566, 'Cancel', { fontSize: 13, color: '#6B7280' })}`)}`,
+      ${T(346, 54, 'Send money', { fontSize: 24, fontWeight: 800, color: '#111827' })}
+      ${LBL(346, 94, 'Recent')}
+      ${[['SA', 'Sara A.', '••4821', '#C7D2FE', '#3730A3'], ['OK', 'Omar K.', '••1190', '#FDE68A', '#92400E'], ['LM', 'Laila M.', '••3307', '#BBF7D0', '#166534']].map(([ini, n, acc, bg, fg], i) => B(346 + i * 104, 114, 98, 66, { borderRadius: 12, border: i === 0 ? '2px solid #6366F1' : '1px solid #E5E7EB', background: i === 0 ? '#EEF2FF' : '#fff', display: 'grid', placeItems: 'center', fontSize: 11, color: '#374151', lineHeight: 1.25, textAlign: 'center', padding: '4px 0' }, html`<span style=${{ width: 24, height: 24, borderRadius: 12, background: bg, color: fg, fontWeight: 800, fontSize: 10, display: 'grid', placeItems: 'center' }}>${ini}</span><b>${n}</b><span style=${{ color: '#6B7280' }}>${acc}</span>`))}
+      ${LBL(346, 192, 'To')}
+      ${B(346, 212, 308, 52, { background: '#F3F4F6', borderRadius: 12, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 14px', fontSize: 14, color: '#111827', fontWeight: 700, lineHeight: 1.35 }, html`<span>Sara Ahmed Mansour</span><span style=${{ fontWeight: 500, color: '#6B7280', fontSize: 12 }}>CIB · account ••4812</span>`)}
+      ${LBL(346, 276, 'Amount')}
+      ${B(346, 296, 308, 56, { border: '2px solid #6366F1', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 28, fontWeight: 800, color: '#111827' }, html`<span>1,500</span><span style=${{ fontSize: 15, color: '#6B7280' }}>EGP</span>`)}
+      ${T(346, 360, 'Available balance: 1,510 EGP', { fontSize: 12, color: '#6B7280' })}
+      ${B(346, 384, 308, 108, { background: '#F9FAFB', borderRadius: 12 })}
+      ${[['Fee', '15 EGP', 388], ['Arrives', '⚡ Instantly', 414], ['Schedule', 'Today · repeats monthly', 440]].map(([a, b, y]) => html`${T(360, y, a, { fontSize: 13, color: '#6B7280' })}${B(440, y, 200, 18, { fontSize: 13, color: '#111827', fontWeight: 600, textAlign: 'right' }, b)}`)}
+      ${T(360, 466, 'Total to pay', { fontSize: 14, color: '#111827', fontWeight: 800 })}${B(440, 466, 200, 20, { fontSize: 14, color: '#111827', fontWeight: 800, textAlign: 'right' }, '1,500 EGP')}
+      ${T(346, 499, 'Transfers after 3:00 PM arrive the next business day.', { fontSize: 10, color: '#9CA3AF' })}
+      ${BTN(346, 526, 308, 48, 'Send money', { fontSize: 15 })}
+      ${T(482, 582, 'Cancel', { fontSize: 13, color: '#6B7280' })}`, '16:20')}`,
     crimes: [
-      { r: [340, 118, 320, 72], t: 'Who exactly is “Sara A.”?', st: 'Unclear recipient', s: 'Only “Sara A.”: easy to pay the wrong Sara.', d: 'Money transfers need the full name and enough account detail to be sure.', p: 'Error prevention · confirmation' },
-      { r: [340, 284, 320, 28], t: 'Amount is bigger than the balance', st: 'No balance warning', s: '1,500 is more than the 1,200 available, and nothing warns you.', d: 'The app lets you continue into a failure it could have caught right away.', p: 'Error prevention · inline validation' },
-      { r: [340, 370, 320, 56], t: 'Repeats monthly by default', st: 'Sneaky default', s: 'Frequency is already set to “Monthly”.', d: 'A one-off transfer quietly becomes recurring unless you notice.', p: 'Dark pattern · sneaky defaults' },
-      { r: [340, 428, 180, 26], t: 'Fees hidden behind a link', st: 'Hidden fees', s: '“Fees: see terms” instead of the actual fee.', d: 'People need the exact fee before they commit money.', p: 'Transparency · hidden costs' },
-      { r: [340, 494, 320, 64], t: '“Done” sends the money', st: 'Vague button', s: '“Done” should say “Send 1,500 EGP to Sara Ahmed”.', d: 'An irreversible action with a label that sounds like closing a screen.', p: 'Clear labels · irreversible actions' },
+      { r: [340, 188, 320, 80], r2: [340, 110, 108, 74], t: 'Account number doesn’t match', st: 'Wrong account?', s: 'You picked Sara ••4821, but the transfer goes to ••4812.', d: 'Two digits swapped on the recipient. Money could go to the wrong account with no warning.', p: 'Error prevention · confirmation' },
+      { r: [340, 356, 320, 24], t: 'Not enough money, no warning', st: 'No balance warning', s: '1,500 + 15 fee = 1,515, but only 1,510 is available.', d: 'The app lets you continue into a failure it could have caught right away.', p: 'Error prevention · inline validation' },
+      { r: [340, 410, 320, 24], r2: [340, 494, 320, 26], t: '“Instantly”, but it’s 4:20 PM', st: 'False promise', s: 'It’s 16:20, after the 3 PM cut-off, so it won’t arrive today.', d: 'The phone clock and the fine print contradict “Instantly”. Status must reflect reality.', p: 'Visibility of system status · honesty' },
+      { r: [340, 436, 320, 24], t: 'Repeats monthly by default', st: 'Sneaky default', s: 'A one-off transfer is set to repeat every month.', d: 'A sneaky default turns one payment into a subscription unless you notice.', p: 'Dark pattern · sneaky defaults' },
+      { r: [340, 462, 320, 28], t: 'The total ignores the fee', st: 'Total hides fee', s: 'Total to pay is 1,500, but there’s a 15 EGP fee.', d: 'The real cost is 1,515. A total that leaves out fees is misleading.', p: 'Transparency · hidden costs' },
     ] },
   { title: 'Sign up for StudyHub', brand: '📝', kind: 'Website',
     draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#ECFDF5,#EFF6FF)' })}
-      ${B(250, 20, 500, 596, { background: '#fff', borderRadius: 22, boxShadow: '0 10px 40px rgba(17,24,39,.1)' })}
-      ${T(282, 40, 'Create your account', { fontSize: 26, fontWeight: 800, color: '#111827' })}
-      ${B(282, 88, 436, 36, { background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, color: '#B91C1C', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', padding: '0 12px' }, '⚠ There is 1 error in the form.')}
-      ${B(282, 136, 436, 44, { border: '1.5px solid #D1D5DB', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: '#111827' }, html`<span style=${{ width: 22, height: 22, borderRadius: 11, background: '#1877F2', color: '#fff', fontWeight: 900, fontSize: 15, display: 'grid', placeItems: 'center', fontFamily: 'Arial, sans-serif' }}>f</span><span>Continue with Google</span>`)}
-      ${T(492, 190, 'or', { fontSize: 12, color: '#9CA3AF' })}
-      ${LBL(282, 210, 'Full name')}${IN(282, 230, 436, 'Mona Adel')}
-      ${LBL(282, 286, 'Phone')}${IN(282, 306, 436, '+1 (___) ___-____', { color: '#6B7280' })}
-      ${LBL(282, 362, 'Company (optional) *')}${IN(282, 382, 436, '')}
-      ${LBL(282, 438, 'Password')}${IN(282, 458, 436, '••••')}
-      ${B(282, 508, 436, 6, { background: '#22C55E', borderRadius: 3 })}${T(282, 518, 'Strong password', { fontSize: 12, color: '#16A34A', fontWeight: 700 })}
-      ${BTN(282, 546, 436, 46, 'Create account')}`,
+      ${B(170, 16, 660, 598, { background: '#fff', borderRadius: 22, boxShadow: '0 10px 40px rgba(17,24,39,.1)' })}
+      ${T(202, 34, 'Create your account', { fontSize: 26, fontWeight: 800, color: '#111827' })}
+      ${B(202, 76, 596, 28, { background: '#F1F5F9', borderRadius: 8, color: '#475569', fontSize: 12, display: 'flex', alignItems: 'center', padding: '0 12px' }, 'ℹ  The username “mona_adel” is already taken. Please try another one.')}
+      ${B(202, 114, 596, 40, { border: '1.5px solid #D1D5DB', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: '#111827' }, html`<b style=${{ fontFamily: 'Arial, sans-serif', fontSize: 18, background: 'conic-gradient(from -40deg,#EA4335 0 25%,#FBBC05 0 45%,#34A853 0 70%,#4285F4 0)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>G</b><span>Continue with Google</span>`)}
+      ${T(492, 160, 'or', { fontSize: 12, color: '#9CA3AF' })}
+      ${LBL(202, 180, 'Full name')}${IN(202, 198, 288, 'Mona Adel')}${T(202, 246, 'Enter a valid email address', { fontSize: 12, color: '#DC2626', fontWeight: 600 })}
+      ${LBL(510, 180, 'Email')}${IN(510, 198, 288, 'mona.adel@gmail.com')}
+      ${LBL(202, 270, 'Username')}${IN(202, 288, 288, html`<span style=${{ flex: 1 }}>mona_adel</span><span style=${{ color: '#16A34A', fontSize: 12, fontWeight: 700 }}>✓ Available</span>`)}
+      ${IN(510, 288, 288, '010 1234 5678')}
+      ${LBL(202, 350, 'Password (min. 8 characters)')}${IN(202, 368, 596, html`<span style=${{ flex: 1 }}>••••••</span><span style=${{ color: '#4F46E5', fontSize: 13, fontWeight: 600 }}>Show</span>`)}
+      ${B(202, 420, 596, 6, { background: '#22C55E', borderRadius: 3 })}${T(202, 430, 'Strong password', { fontSize: 12, color: '#16A34A', fontWeight: 700 })}
+      ${B(202, 470, 18, 18, { border: '1.5px solid #CBD5E1', borderRadius: 4 })}${T(230, 470, 'I agree to the Terms of Service and to receive marketing emails', { fontSize: 13, color: '#374151' })}
+      ${BTN(202, 514, 596, 48, 'Create account')}
+      ${T(400, 578, html`Already have an account? <span style=${{ color: '#4F46E5', fontWeight: 700 }}>Log in</span>`, { fontSize: 13, color: '#6B7280' })}`,
     crimes: [
-      { r: [276, 82, 448, 48], t: 'Error with no location', st: 'Where’s the error?', s: '“1 error in the form”, but no field is marked.', d: 'Error summaries must link to the field and the field must show what’s wrong.', p: 'Help users recognise and recover from errors' },
-      { r: [276, 130, 448, 56], t: 'Wrong logo on the button', st: 'Icon mismatch', s: 'A Facebook logo on “Continue with Google”.', d: 'Brand icons are recognised before text. A mismatch makes people hesitate or pick the wrong one.', p: 'Consistency · recognition' },
-      { r: [276, 280, 448, 76], t: 'US phone format for everyone', st: 'Wrong phone format', s: 'A fixed +1 US mask for users in Egypt.', d: 'Forcing a foreign format blocks valid local numbers.', p: 'Localisation · flexibility' },
-      { r: [276, 356, 448, 76], t: 'Optional but required', st: 'Contradiction', s: '“Company (optional) *”: optional or required?', d: 'The label contradicts itself, so people don’t know whether they can skip it.', p: 'Clear language · consistency' },
-      { r: [276, 432, 448, 104], t: 'A 4-character “strong” password', st: 'Lying strength meter', s: '“••••” is rated as a strong password.', d: 'Feedback that’s wrong is worse than none: it teaches unsafe behaviour.', p: 'Accurate feedback · security' },
+      { r: [196, 240, 300, 24], t: 'Error under the wrong field', st: 'Misplaced error', s: 'An email error sits under Full name; the email is fine.', d: 'Errors must sit next to the field they describe, or users fix the wrong thing.', p: 'Help users recognise and recover from errors' },
+      { r: [196, 264, 306, 78], r2: [196, 70, 608, 38], t: 'Taken and available at once', st: 'Contradiction', s: 'The banner says “mona_adel” is taken; the field says Available.', d: 'Two messages contradict each other about the same thing. Which one is true?', p: 'Consistency · system status' },
+      { r: [504, 264, 306, 78], t: 'A field with no label', st: 'Missing label', s: 'What is “010 1234 5678”? The field has no label.', d: 'Once filled, a field without a label is a mystery, and screen readers can’t name it.', p: 'Recognition · accessibility' },
+      { r: [196, 346, 608, 104], t: '6 characters rated “Strong”', st: 'Lying strength meter', s: 'The rule says min. 8, the password has 6, and it’s “Strong”.', d: 'Feedback that contradicts the rules teaches unsafe behaviour.', p: 'Accurate feedback · security' },
+      { r: [196, 462, 608, 34], t: 'Marketing bundled into Terms', st: 'Bundled consent', s: 'You can’t accept the Terms without marketing emails.', d: 'Required and optional consent are forced into one checkbox.', p: 'Dark pattern · privacy' },
     ] },
   { title: 'MediBook appointment', brand: '🩺', kind: 'Mobile app',
     draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#F0FDFA,#ECFEFF)' })}${PHONE(html`
       ${T(346, 56, 'Step 2 of 3', { fontSize: 12, color: '#6B7280', fontWeight: 600 })}
       ${[0, 1, 2, 3].map(i => B(566 + i * 22, 60, 14, 6, { borderRadius: 3, background: i < 2 ? '#0D9488' : '#CCFBF1' }))}
       ${T(346, 80, 'Choose a time', { fontSize: 22, fontWeight: 800, color: '#111827' })}
-      ${B(346, 118, 308, 66, { background: '#F0FDFA', borderRadius: 16, display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', fontSize: 14, color: '#134E4A', fontWeight: 600 }, html`<span style=${{ fontSize: 28 }}>👨‍⚕️</span><span>Dr. Hany Fawzy<br/><small style=${{ fontWeight: 600, color: '#B45309' }}>★★★★★ 4.1 <span style=${{ color: '#6B7280', fontWeight: 400 }}>(86)</span></small></span>`)}
+      ${B(346, 118, 308, 66, { background: '#F0FDFA', borderRadius: 16, display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', fontSize: 14, color: '#134E4A', fontWeight: 600 }, html`<span style=${{ fontSize: 28 }}>👨‍⚕️</span><span>Dr. Hany Fawzy<br/><small style=${{ fontWeight: 600, color: '#B45309' }}>★★★★☆ 4.1 <span style=${{ color: '#6B7280', fontWeight: 400 }}>(86)</span></small></span>`)}
       ${T(346, 198, 'Mon, 4 Dec', { fontSize: 15, fontWeight: 800, color: '#111827' })}
       ${[['S', 3], ['M', 4], ['T', 5], ['W', 6], ['T', 7], ['F', 8], ['S', 9]].map(([d, n], i) => B(346 + i * 44, 222, 40, 48, { borderRadius: 10, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, color: i === 2 ? '#fff' : '#0F766E', background: i === 2 ? '#0D9488' : '#fff', border: '1px solid #99F6E4', lineHeight: 1.2, textAlign: 'center' }, html`${d}<br/>${n}`))}
-      ${['9:00', '10:30', '11:00', '13:30', '15:00', '16:30'].map((tm, i) => B(346 + (i % 3) * 104, 290 + Math.floor(i / 3) * 50, 96, 40, { border: '1.5px solid #99F6E4', borderRadius: 10, display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 600, color: i === 3 ? '#5EAFA6' : '#0F766E', background: i === 1 ? '#CCFBF1' : '#fff', textDecoration: i === 3 ? 'line-through' : 'none', textDecorationColor: '#D1FAE5' }, tm))}
+      ${['9:00', '10:30', '11:00', '13:30', '15:00', '16:30'].map((tm, i) => B(346 + (i % 3) * 104, 290 + Math.floor(i / 3) * 50, 96, 40, { border: i === 2 ? '1.5px solid #0D9488' : '1.5px solid #99F6E4', borderRadius: 10, display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: i === 2 ? 800 : 600, color: i === 3 ? '#5EAFA6' : '#0F766E', background: i === 2 ? '#CCFBF1' : '#fff', textDecoration: i === 3 ? 'line-through' : 'none', textDecorationColor: '#D1FAE5' }, tm))}
       ${T(346, 398, 'Consultation from 300 EGP', { fontSize: 13, color: '#6B7280' })}
       ${B(346, 424, 308, 40, { background: '#F9FAFB', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', fontSize: 15, fontWeight: 800, color: '#111827' }, html`<span>Total</span><span>350 EGP</span>`)}
       ${BTN(346, 490, 308, 52, 'Book 10:30, Tue 5 Dec', { background: '#0D9488', fontSize: 15 })}
       ${T(364, 556, 'Free cancellation up to 24 hours before', { fontSize: 12, color: '#0F766E' })}`)}`,
     crimes: [
       { r: [340, 50, 320, 26], t: 'Progress doesn’t match', st: 'Steps mismatch', s: '“Step 2 of 3”, but the bar has 4 steps.', d: 'Two progress indicators that disagree make people unsure how much is left.', p: 'Visibility of system status' },
-      { r: [340, 112, 320, 78], t: 'Five stars for a 4.1', st: 'Misleading rating', s: 'Five full stars shown for a 4.1 rating.', d: 'The visual overstates the number. Stars should reflect the real score.', p: 'Honest data · trust' },
       { r: [340, 190, 320, 86], t: 'Date header vs selected day', st: 'Date mismatch', s: 'Header says Mon 4 Dec, but Tue 5 is selected.', d: 'Which day is it? The two date cues contradict each other.', p: 'Consistency · system status' },
       { r: [340, 284, 320, 100], t: 'Unavailable slot looks available', st: 'Hidden unavailability', s: '13:30 is “crossed out” so faintly it looks bookable.', d: 'Disabled states must be clearly different, not a whisper-light strike.', p: 'Affordance · accessibility' },
       { r: [340, 392, 320, 76], t: 'Price jumps with no reason', st: 'Unexplained total', s: '“From 300 EGP”, but the total is 350 with no breakdown.', d: 'Where did the extra 50 come from? Show every fee.', p: 'Transparency · hidden costs' },
+      { r: [340, 484, 320, 64], t: 'Button books a different time', st: 'Time mismatch', s: '11:00 is selected, but the button books 10:30.', d: 'The confirm button repeats the choice so users can check it, and here it’s wrong.', p: 'Consistency · error prevention' },
     ] },
   { title: 'Account settings', brand: '⚙️', kind: 'Web app',
     draw: () => html`${B(0, 0, CW, CH, { background: '#F9FAFB' })}
       ${B(0, 0, 220, CH, { background: '#111827' })}${T(24, 26, '◆ Taskly', { fontSize: 20, fontWeight: 800, color: '#fff' })}
       ${[['👤', 'Profile'], ['🔔', 'Notifications'], ['🔒', 'Privacy'], ['💳', 'Billing']].map(([ic, l], i) => B(16, 84 + i * 48, 188, 40, { borderRadius: 10, display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', color: i === 0 ? '#fff' : '#9CA3AF', background: i === 0 ? '#374151' : 'transparent', fontSize: 15, fontWeight: 600 }, html`<span>${ic}</span><span>${l}</span>`))}
-      ${T(260, 32, 'Settings', { fontSize: 28, fontWeight: 800, color: '#111827' })}
-      ${[['Email notifications', html`<span style=${{ display: 'flex', alignItems: 'center', gap: 10 }}><span style=${{ color: '#6B7280' }}>Off</span><span style=${{ width: 44, height: 26, borderRadius: 13, background: '#22C55E', position: 'relative', display: 'inline-block' }}><i style=${{ position: 'absolute', right: 3, top: 3, width: 20, height: 20, borderRadius: 10, background: '#fff' }}></i></span></span>`],
-         ['Language', html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><i style=${{ width: 22, height: 14, borderRadius: 2, display: 'inline-block', background: 'linear-gradient(#3C3B6E 0 0) 0 0/9px 8px no-repeat, repeating-linear-gradient(#B22234 0 2px, #fff 2px 4px)', boxShadow: '0 0 0 1px #E5E7EB' }}></i>العربية (Arabic) ▾</span>`], ['Time zone', '(GMT+2) Cairo ▾'], ['Last login', 'Today, 3:00 PM PST']].map(([l, v], i) => B(254, 100 + i * 62, 712, 50, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 15, color: '#111827' }, html`<span style=${{ fontWeight: 600 }}>${l}</span><span>${v}</span>`))}
-      ${B(254, 360, 712, 90, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 14 })}
-      ${T(280, 374, 'Account', { fontSize: 13, fontWeight: 700, color: '#6B7280' })}
-      ${T(280, 404, 'Log out of all devices', { fontSize: 14, color: '#4B5563', textDecoration: 'underline' })}${T(480, 404, 'Delete account', { fontSize: 14, color: '#4B5563', textDecoration: 'underline' })}
+      ${T(260, 30, 'Settings', { fontSize: 28, fontWeight: 800, color: '#111827' })}${B(880, 34, 86, 26, { background: '#EEF2FF', color: '#4338CA', borderRadius: 13, fontSize: 12, fontWeight: 800, display: 'grid', placeItems: 'center' }, 'PRO plan')}
+      ${B(254, 80, 712, 34, { background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 10, color: '#92400E', fontSize: 13, display: 'flex', alignItems: 'center', padding: '0 14px' }, '⚠  Please verify your email address to keep your account active.')}
+      ${[['Email', html`<span>osama@linkdev.com  <b style=${{ color: '#059669', fontSize: 13 }}>✓ Verified</b></span>`],
+         ['Email notifications', html`<span style=${{ width: 44, height: 26, borderRadius: 13, background: '#D1D5DB', position: 'relative', display: 'inline-block' }}><i style=${{ position: 'absolute', right: 3, top: 3, width: 20, height: 20, borderRadius: 10, background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)' }}></i></span>`],
+         ['Time zone', '(GMT+2) Cairo ▾'], ['Last login', 'Today, 3:00 PM PST'], ['Language', 'English ▾']].map(([l, v], i) => B(254, 126 + i * 58, 712, 48, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 15, color: '#111827' }, html`<span style=${{ fontWeight: 600 }}>${l}</span>${v}`))}
+      ${B(254, 420, 712, 112, { background: '#fff', border: '1px solid #FECACA', borderRadius: 14 })}
+      ${T(280, 432, 'Danger zone', { fontSize: 13, fontWeight: 800, color: '#B91C1C' })}
+      ${T(280, 458, 'Deleting your workspace is permanent and can’t be undone.', { fontSize: 14, color: '#374151' })}
+      ${B(280, 488, 160, 34, { border: '1.5px solid #DC2626', color: '#DC2626', borderRadius: 10, fontSize: 14, fontWeight: 700, display: 'grid', placeItems: 'center' }, 'Delete workspace')}${T(456, 496, 'You can restore it any time within 30 days.', { fontSize: 13, color: '#6B7280' })}
       ${T(704, 566, '✓ All changes saved', { fontSize: 13, color: '#059669', fontWeight: 700 })}${BTN(856, 556, 120, 44, 'Save', { fontSize: 15 })}`,
     crimes: [
-      { r: [248, 94, 724, 62], t: 'Toggle says Off but is On', st: 'State mismatch', s: 'The label says “Off”, the switch is green and on.', d: 'Which is true? A control and its label must never disagree.', p: 'Visibility of system status' },
-      { r: [248, 156, 724, 62], t: 'US flag for Arabic', st: 'Flag mismatch', s: 'A US flag next to “Arabic”.', d: 'Flags represent countries, not languages, and here it’s simply wrong.', p: 'Localisation · recognition' },
-      { r: [248, 280, 724, 62], t: 'Time shown in the wrong zone', st: 'Time zone mismatch', s: 'Your zone is Cairo, but the login time is in PST.', d: 'Times should use the user’s own time zone, which is set just above.', p: 'Consistency · match the real world' },
-      { r: [270, 396, 360, 36], t: 'Delete account hides next to log out', st: 'Dangerous twins', s: '“Delete account” looks exactly like “Log out”, side by side.', d: 'Destructive actions need distinct styling, distance and confirmation.', p: 'Error prevention · destructive actions' },
+      { r: [248, 122, 724, 54], r2: [248, 76, 724, 42], t: 'Verified, yet “please verify”', st: 'Contradiction', s: 'The banner asks you to verify an email marked Verified.', d: 'Two status messages about the same thing disagree, so users don’t know what to do.', p: 'Consistency · system status' },
+      { r: [248, 180, 724, 54], t: 'Is the toggle on or off?', st: 'Ambiguous toggle', s: 'Knob on the right (on) but a grey track (off).', d: 'The switch mixes on and off cues, so its state can’t be read.', p: 'Visibility of system status' },
+      { r: [248, 296, 724, 54], t: 'Time shown in the wrong zone', st: 'Time zone mismatch', s: 'Your zone is Cairo, but the login time is in PST.', d: 'Times should use the user’s own time zone, which is set just above.', p: 'Consistency · match the real world' },
+      { r: [270, 452, 700, 76], t: 'Permanent… or 30 days?', st: 'Contradictory warning', s: '“Can’t be undone”, then “restore within 30 days”.', d: 'Before a destructive action, the warning must be clear and true.', p: 'Error prevention · destructive actions' },
       { r: [694, 546, 290, 64], t: 'Saved and Save at the same time', st: 'Contradictory status', s: '“All changes saved”, yet Save is still active.', d: 'Is there something unsaved or not? The status and the button disagree.', p: 'Visibility of system status' },
     ] },
 ];
 const inR = (x, y, r) => x * CW >= r[0] && x * CW <= r[0] + r[2] && y * CH >= r[1] && y * CH <= r[1] + r[3];
+const hitC = (pin, c) => inR(pin.x, pin.y, c.r) || (c.r2 ? inR(pin.x, pin.y, c.r2) : false);
+const zonesOf = c => (c.r2 ? [c.r, c.r2] : [c.r]);
 const pinsList = v => (v && typeof v === 'object' ? Object.keys(v).filter(k => /^p[0-5]$/.test(k)).sort().map(k => v[k]).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)) : []);
 // score one scene: { [pid]: { pts, found:[crimeIdx], first:[crimeIdx], wrong } }
 function scoreScene(si, order, allPins) {
   const sc = SCENES[si], res = {};
-  const firsts = sc.crimes.map((c, ci) => { let best = null; order.forEach(p => { pinsList(allPins[p.id]?.[si]).forEach(pin => { if (inR(pin.x, pin.y, c.r) && (!best || pin.t < best.t)) best = { id: p.id, t: pin.t }; }); }); return best && best.id; });
-  order.forEach(p => { const pins = pinsList(allPins[p.id]?.[si]); const found = sc.crimes.map((c, ci) => pins.some(pin => inR(pin.x, pin.y, c.r)) ? ci : -1).filter(ci => ci >= 0);
-    const wrong = pins.filter(pin => !sc.crimes.some(c => inR(pin.x, pin.y, c.r))).length; const first = found.filter(ci => firsts[ci] === p.id);
+  const firsts = sc.crimes.map((c, ci) => { let best = null; order.forEach(p => { pinsList(allPins[p.id]?.[si]).forEach(pin => { if (hitC(pin, c) && (!best || pin.t < best.t)) best = { id: p.id, t: pin.t }; }); }); return best && best.id; });
+  order.forEach(p => { const pins = pinsList(allPins[p.id]?.[si]); const found = sc.crimes.map((c, ci) => pins.some(pin => hitC(pin, c)) ? ci : -1).filter(ci => ci >= 0);
+    const wrong = pins.filter(pin => !sc.crimes.some(c => hitC(pin, c))).length; const first = found.filter(ci => firsts[ci] === p.id);
     res[p.id] = { pts: Math.max(0, found.length * 100 + first.length * 50 - wrong * MISS), found, first, wrong }; });
   return { res, firsts };
 }
@@ -582,7 +595,7 @@ function Crime({ ctx }) {
         <${Stage} si=${si} onPick=${searching ? pick : null}>
           ${stage === 'intro' ? html`<div className="sceneCover"><div className="tape">🚨 CRIME SCENE · DO NOT CROSS 🚨</div><p>${isOwner ? 'Start the search from the host bar when everyone is ready.' : 'Get ready! The host will start the search.'}</p><p className="kbd">You’ll have ${SEARCH_S} seconds and ${MAX_PINS} pins. Some things that look odd are fine. Wrong pins cost 20 points.</p></div>` : null}
           ${stage === 'search' && left === 0 ? html`<div className="sceneCover light"><div className="tape">⏱️ TIME’S UP</div></div>` : null}
-          ${stage === 'reveal' ? sc.crimes.slice(0, rev).map((c, ci) => html`<div key=${'h' + ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`) : null}
+          ${stage === 'reveal' ? sc.crimes.slice(0, rev).map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${'h' + ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`)) : null}
           ${stage === 'reveal' ? order.flatMap(p => pinsList(allPins[p.id]?.[si]).map((pin, k) => html`<i key=${p.id + k} className="pin other" title=${p.name} style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1), background: color(p.id) }}></i>`)) : null}
           ${stage === 'search' ? mine.map((pin, k) => html`<span key=${'m' + k} className="pin mine" style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1) }}><b>${k + 1}</b></span>`) : null}
         <//>
@@ -875,14 +888,14 @@ function ScenePreview({ n }) {
   return html`<${React.Fragment}><header><div className="logo"><i></i>UX ROULETTE</div><span className="kbd">Answer key preview · not connected to the game</span></header>
     <main><div className="crimeWrap"><div className="crimeHead"><div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${sc.brand} <span>${sc.title}</span></h1></div>
       <div className="row">${SCENES.map((x, i) => html`<a key=${i} className=${'chip' + (i === si ? ' on' : '')} href=${'#scene-' + (i + 1)}>${x.brand} ${i + 1}</a>`)}</div></div>
-      <div className="crimeBody withList"><div className="sceneBox"><${Stage} si=${si}>${sc.crimes.map((c, ci) => html`<div key=${ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`)}<//></div>
+      <div className="crimeBody withList"><div className="sceneBox"><${Stage} si=${si}>${sc.crimes.map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`))}<//></div>
       <div className="reports">${sc.crimes.map((c, ci) => html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span></div></div>`)}</div></div></div></main><//>`;
 }
 function SceneCard({ n }) {
   const si = Math.min(Math.max(0, n - 1), SCENES.length - 1), sc = SCENES[si];
   return html`<div className="card">
     <div className="cardHead"><span className="tape sm">SPOT THE UX CRIME · ${si + 1} / ${SCENES.length}</span><h1>${sc.brand} <span>${sc.title}</span></h1></div>
-    <div className="cardBody"><div><${Stage} si=${si}>${sc.crimes.map((c, ci) => html`<div key=${ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`)}<//></div>
+    <div className="cardBody"><div><${Stage} si=${si}>${sc.crimes.map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`))}<//></div>
       <ol className="cardList">${sc.crimes.map((c, ci) => html`<li key=${ci}><span className="rnum">${ci + 1}</span><div><b>${c.st}</b><p>${c.s}</p></div></li>`)}</ol></div>
   </div>`;
 }
