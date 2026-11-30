@@ -1,7 +1,7 @@
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getDatabase, ref, onValue, set, update, remove, onDisconnect, push, query, limitToLast, onChildAdded } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { getDatabase, ref, onValue, set, update, remove, onDisconnect, push, query, limitToLast, onChildAdded, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { firebaseConfig, ROOM } from './config.js';
 const { useState, useEffect, useRef, useMemo } = React;
 let offset = 0;
@@ -185,6 +185,7 @@ function WaitingRoom({ ctx }) {
               <button className="cta" disabled=${!name.trim() || busy}>${busy ? 'Joining…' : 'Join the show 🎤'}</button></div>
             ${started ? html`<p className="kbd">The show has already started. You’ll join as contestant #${order.length + 1}.</p>` : null}
           </form>`}
+        <div className="upnext">🎮 Up next: <b>${game.mode === 'crime' ? '🕵️ Spot the UX Crime' : '🎰 UX Roulette'}</b></div>
         <div className="hostline">${host ? html`<span>👑 Host: <b>${host.name}</b>${host.id === uid ? ' (you)' : ''}</span>` : game.admin ? html`<span>👑 The host is on the way</span>` : html`<span>👑 No host yet</span>`}
           ${!isOwner ? (hostOpen ? html`<span className="row hostLogin"><input id="hc" className="nameIn" type="password" autoComplete="off" placeholder="Host code" value=${code} onInput=${e => setCode(e.target.value)} onKeyDown=${e => e.key === 'Enter' && (e.preventDefault(), unlock())}/>
               <button type="button" className="ghost sm" onClick=${unlock}>Unlock 👑</button>${hostMsg ? html`<span className="kbd">${hostMsg}</span>` : null}</span>`
@@ -199,7 +200,8 @@ function WaitingRoom({ ctx }) {
           ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : null}</div>`)}
         ${order.length ? null : html`<div className="seat empty"><span className="bigav">+</span><b>Nobody yet</b><span className="kbd">Be the first to take a seat</span></div>`}</div>
     </div>
-    <div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>
+    ${game.mode === 'crime' ? html`<div className="how">${[['🚨', 'Crime scene', 'A made-up app screen hides 5 UX crimes.'], ['🔍', 'Search', '60 seconds, 6 pins. Tap every crime you spot.'], ['🕵️', 'Reveal', 'The host exposes each crime and who caught it.'], ['🏆', 'Score', '+100 per crime, +50 if you found it first, −10 per miss.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>` : null}
+    ${game.mode === 'crime' ? null : html`<div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>`}
   </div>`;
 }
 
@@ -376,16 +378,269 @@ function Awards({ ctx }) {
   </div>`;
 }
 
+
+// =====================================================================
+// SPOT THE UX CRIME
+// =====================================================================
+const CW = 1000, CH = 625, SEARCH_S = 60, MAX_PINS = 6;
+const B = (x, y, w, h, st, kids, cls) => html`<div className=${'el ' + (cls || '')} style=${{ left: x, top: y, width: w, height: h, ...(st || {}) }}>${kids}</div>`;
+const T = (x, y, text, st) => html`<div className="el" style=${{ left: x, top: y, whiteSpace: 'nowrap', ...(st || {}) }}>${text}</div>`;
+const IN = (x, y, w, val, st) => B(x, y, w, 44, { border: '1.5px solid #D9DCE3', borderRadius: 10, background: '#fff', padding: '0 14px', display: 'flex', alignItems: 'center', fontSize: 15, color: '#111827', ...(st || {}) }, val);
+const BTN = (x, y, w, h, label, st) => B(x, y, w, h, { borderRadius: 12, display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 16, background: '#4F46E5', color: '#fff', ...(st || {}) }, label);
+const LBL = (x, y, text) => T(x, y, text, { fontSize: 13, fontWeight: 600, color: '#374151' });
+const PHONE = kids => html`${B(310, 6, 380, 613, { background: '#0B1020', borderRadius: 48, boxShadow: '0 30px 60px rgba(0,0,0,.45)' })}${B(322, 18, 356, 589, { background: '#fff', borderRadius: 38, overflow: 'hidden' })}${T(346, 30, '9:41', { fontSize: 13, fontWeight: 700, color: '#111' })}${T(612, 30, '▂▄▆ 🔋', { fontSize: 11, color: '#111' })}${kids}`;
+
+const SCENES = [
+  { title: 'QuickCart checkout', brand: '🛒', kind: 'Website',
+    draw: () => html`${B(0, 0, CW, CH, { background: '#F4F6FB' })}
+      ${B(0, 0, CW, 64, { background: '#fff', borderBottom: '1px solid #E5E7EB' })}${T(32, 18, '🛒 QuickCart', { fontSize: 22, fontWeight: 800, color: '#111827' })}${T(660, 22, 'Cart  ›  Shipping  ›  Payment', { fontSize: 14, color: '#6B7280' })}
+      ${B(32, 88, 580, 510, { background: '#fff', borderRadius: 18, boxShadow: '0 6px 24px rgba(17,24,39,.08)' })}
+      ${T(56, 108, 'Payment', { fontSize: 24, fontWeight: 800, color: '#111827' })}
+      ${LBL(56, 158, 'Name on card')}${IN(56, 180, 532, 'Mona Adel')}
+      ${IN(56, 240, 532, 'Card number', { color: '#B8BDC7' })}
+      ${LBL(56, 300, 'Expiry')}${IN(56, 322, 250, '08 / 27')}${LBL(338, 300, 'CVV')}${IN(338, 322, 250, '•••')}
+      ${B(56, 392, 20, 20, { background: '#4F46E5', borderRadius: 5, color: '#fff', fontSize: 14, display: 'grid', placeItems: 'center' }, '✓')}
+      ${T(86, 391, 'Yes! Send me daily deals and share my data with partners', { fontSize: 14, color: '#374151' })}
+      ${T(56, 440, '🚚 Delivery: Thursday, 4 Dec', { fontSize: 14, color: '#374151' })}
+      ${BTN(56, 500, 532, 54, 'Pay now', { background: '#E5E7EB', color: '#A3A8B3', fontWeight: 600 })}
+      ${T(56, 566, 'Back to shipping', { fontSize: 13, color: '#4F46E5', textDecoration: 'underline' })}
+      ${B(640, 88, 328, 510, { background: '#fff', borderRadius: 18, boxShadow: '0 6px 24px rgba(17,24,39,.08)' })}
+      ${T(664, 108, 'Order summary', { fontSize: 18, fontWeight: 800, color: '#111827' })}
+      ${T(664, 156, '🎧 Wireless earbuds', { fontSize: 15, color: '#374151' })}${T(860, 156, '1,499 EGP', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 190, '📱 Phone case', { fontSize: 15, color: '#374151' })}${T(876, 190, '249 EGP', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${B(664, 230, 280, 1, { background: '#E5E7EB' })}
+      ${T(664, 248, 'Total: calculated at the next step*', { fontSize: 15, fontWeight: 700, color: '#111827' })}
+      ${T(664, 276, '*service, delivery & handling fees may apply', { fontSize: 10, color: '#C9CDD4' })}
+      ${B(664, 322, 280, 70, { background: '#FEE2E2', borderRadius: 12, color: '#B91C1C', fontSize: 14, fontWeight: 700, padding: '10px 14px', lineHeight: 1.35 }, '⏰ Hurry! Your cart expires in 01:59. 47 people are looking at this!')}
+      ${T(664, 540, '🔒 Secure payment · 30-day returns', { fontSize: 13, color: '#059669', fontWeight: 600 })}`,
+    crimes: [
+      { r: [48, 382, 548, 40], t: 'Pre-ticked consent', d: 'The box agreeing to marketing and sharing data with partners is already ticked. Consent has to be an active choice.', p: 'Dark pattern · privacy' },
+      { r: [50, 494, 544, 66], t: 'The main button looks disabled', d: 'Grey “Pay now” with pale text reads as unavailable, so people hesitate or think something is missing.', p: 'Affordance · visual hierarchy' },
+      { r: [656, 240, 304, 52], t: 'Hidden total and surprise fees', d: 'The real price only appears later, and the fees sit in tiny pale text. People should see the full cost before paying.', p: 'Dark pattern · hidden costs' },
+      { r: [656, 316, 296, 82], t: 'Fake urgency', d: 'A countdown and “47 people looking” pressure people into rushing a payment.', p: 'Dark pattern · false scarcity' },
+      { r: [50, 234, 544, 56], t: 'Placeholder used as a label', d: 'The card number field has no label. The hint disappears as soon as you type, and it fails contrast.', p: 'Forms · recognition over recall' },
+    ] },
+  { title: 'BankBuddy money transfer', brand: '💸', kind: 'Mobile app',
+    draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#E0E7FF,#F5F3FF)' })}${PHONE(html`
+      ${T(652, 62, '✕', { fontSize: 10, color: '#9CA3AF' })}
+      ${T(346, 66, 'Send money', { fontSize: 24, fontWeight: 800, color: '#111827' })}
+      ${LBL(346, 108, 'To')}
+      ${B(346, 128, 308, 60, { background: '#F3F4F6', borderRadius: 14, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', fontSize: 15, color: '#111827', fontWeight: 600 }, '👩 Sara Ahmed  ·  ****4821')}
+      ${LBL(346, 204, 'Amount')}
+      ${B(346, 224, 308, 70, { border: '2px solid #6366F1', borderRadius: 14, display: 'flex', alignItems: 'center', padding: '0 16px', fontSize: 34, fontWeight: 800, color: '#111827' }, '1500')}
+      ${IN(346, 308, 308, 'Add a note (optional)', { color: '#9CA3AF' })}
+      ${B(346, 366, 308, 40, { color: '#DC2626', fontSize: 13, fontWeight: 600, lineHeight: 1.3 }, 'Error 0x80042: Operation failed. Try again later.')}
+      ${B(346, 418, 308, 48, { background: '#F9FAFB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 14px', fontSize: 14, color: '#111827' }, html`<span>🔁 Repeat every month</span><span style=${{ width: 40, height: 24, borderRadius: 12, background: '#22C55E', position: 'relative', display: 'inline-block' }}><i style=${{ position: 'absolute', right: 3, top: 3, width: 18, height: 18, borderRadius: 9, background: '#fff' }}></i></span>`)}
+      ${BTN(346, 500, 148, 52, 'Cancel', { background: '#4F46E5', color: '#fff' })}
+      ${BTN(506, 500, 148, 52, 'Send', { background: 'transparent', color: '#6B7280', fontWeight: 500, fontSize: 15 })}`)}`,
+    crimes: [
+      { r: [638, 50, 40, 36], t: 'Tiny close button', d: 'The ✕ is about 10px and pale. It is almost impossible to hit with a thumb, let alone with shaky hands.', p: 'Accessibility · touch target size' },
+      { r: [340, 198, 320, 102], t: 'Amount with no currency', d: '1500 what? Pounds, dollars, cents? Money fields must show the currency.', p: 'Error prevention · clarity' },
+      { r: [340, 360, 320, 52], t: 'Unhelpful error message', d: 'An error code with no cause and no fix. Say what went wrong and what to do next.', p: 'Help users recover from errors' },
+      { r: [340, 412, 320, 60], t: 'Recurring payment switched on by default', d: 'A one-off transfer quietly becomes a monthly one unless you notice the toggle.', p: 'Dark pattern · sneaky defaults' },
+      { r: [340, 494, 320, 64], t: 'Wrong button gets the emphasis', d: '“Cancel” is the big bright button and “Send” looks like plain text, so the main action is the hardest to find.', p: 'Visual hierarchy · primary action' },
+    ] },
+  { title: 'Sign up for StudyHub', brand: '📝', kind: 'Website',
+    draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#ECFDF5,#EFF6FF)' })}
+      ${B(250, 28, 500, 580, { background: '#fff', borderRadius: 22, boxShadow: '0 10px 40px rgba(17,24,39,.1)' })}
+      ${T(282, 52, 'Create your account', { fontSize: 26, fontWeight: 800, color: '#111827' })}
+      ${IN(282, 104, 436, 'Full name', { color: '#E2E4E8' })}${IN(282, 160, 436, 'Email', { color: '#E2E4E8' })}
+      ${LBL(282, 220, 'Confirm your email again')}${IN(282, 242, 436, '')}
+      ${LBL(282, 302, 'Password')}${IN(282, 324, 436, '••••••••')}
+      ${LBL(282, 384, 'Date of birth')}
+      ${IN(282, 406, 130, 'Day ▾', { justifyContent: 'space-between' })}${IN(424, 406, 140, 'Month ▾')}${IN(576, 406, 142, '1900 ▾')}
+      ${T(282, 466, 'Some fields are required.', { fontSize: 11, color: '#9CA3AF' })}
+      ${BTN(282, 512, 210, 50, 'Reset form')}${BTN(508, 512, 210, 50, 'Create account')}
+      ${T(388, 578, 'Already have an account? Log in', { fontSize: 13, color: '#4F46E5' })}`,
+    crimes: [
+      { r: [276, 98, 448, 112], t: 'Invisible labels', d: 'Pale placeholders act as the only labels. They fail contrast and vanish once you start typing.', p: 'Accessibility · contrast' },
+      { r: [276, 214, 448, 78], t: 'Typing your email twice', d: 'A “confirm email” field adds work and still doesn’t stop typos. Show the email back instead.', p: 'Efficiency · minimal input' },
+      { r: [276, 378, 448, 78], t: 'Year picker starts at 1900', d: 'Three dropdowns, and the year list starts a century ago. Scrolling to 1998 is painful.', p: 'Efficiency · sensible defaults' },
+      { r: [276, 458, 300, 28], t: 'Required fields not marked', d: '“Some fields are required”, but which ones? Mark them where people fill them in.', p: 'Visibility · error prevention' },
+      { r: [276, 506, 448, 62], t: 'Destructive button looks like the main one', d: '“Reset form” looks exactly like “Create account” and sits right next to it. One slip wipes everything.', p: 'Error prevention · button styles' },
+    ] },
+  { title: 'MediBook appointment', brand: '🩺', kind: 'Mobile app',
+    draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#F0FDFA,#ECFEFF)' })}${PHONE(html`
+      ${T(346, 62, 'Book appointment', { fontSize: 22, fontWeight: 800, color: '#111827' })}
+      ${B(346, 104, 308, 70, { background: '#F0FDFA', borderRadius: 16, display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', fontSize: 14, color: '#134E4A', fontWeight: 600 }, html`<span style=${{ fontSize: 28 }}>👨‍⚕️</span><span>Dr. Hany Fawzy<br/><small style=${{ fontWeight: 400 }}>Dermatology · Maadi</small></span>`)}
+      ${B(346, 190, 308, 50, { border: '1.5px solid #D1D5DB', borderRadius: 12, display: 'flex', alignItems: 'center', padding: '0 14px', fontSize: 16, color: '#111827', fontWeight: 700 }, '📅  03/04/25')}
+      ${LBL(346, 254, 'Pick a time')}
+      ${['9:00', '10:30', '14:00 PM', '4 pm', '17:30', '6:00'].map((tm, i) => B(346 + (i % 3) * 104, 276 + Math.floor(i / 3) * 52, 96, 42, { border: '1.5px solid #99F6E4', borderRadius: 10, display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 600, color: '#0F766E', background: i === 1 ? '#CCFBF1' : '#fff' }, tm))}
+      ${LBL(346, 390, 'Availability this week')}
+      ${['#22C55E', '#EF4444', '#22C55E', '#EF4444', '#22C55E'].map((c, i) => B(346 + i * 30, 414, 18, 18, { borderRadius: 9, background: c }))}
+      ${BTN(346, 456, 308, 54, 'Submit', { background: '#0D9488' })}
+      ${B(346, 520, 308, 30, { fontSize: 9, color: '#D1D5DB', lineHeight: 1.3 }, 'Cancelling within 48 hours costs 300 EGP and is non-refundable.')}
+      ${T(436, 568, '＋ Add to calendar', { fontSize: 13, color: '#0D9488', fontWeight: 600 })}`)}`,
+    crimes: [
+      { r: [340, 184, 320, 62], t: 'Ambiguous date', d: 'Is 03/04/25 the 3rd of April or the 4th of March? Write the day and month in words.', p: 'Clarity · localisation' },
+      { r: [340, 270, 320, 104], t: 'Mixed time formats', d: '“14:00 PM”, “4 pm” and “17:30” in one list. Pick one format and stick to it.', p: 'Consistency and standards' },
+      { r: [340, 408, 160, 30], t: 'Colour is the only signal', d: 'Red and green dots with no labels are meaningless to colour-blind users and unclear to everyone else.', p: 'Accessibility · use of colour' },
+      { r: [340, 450, 320, 66], t: 'Vague button label', d: '“Submit” says nothing. “Book for 4 March, 10:30” tells people exactly what will happen.', p: 'Match the real world · clear labels' },
+      { r: [340, 517, 320, 40], t: 'Hidden cancellation fee', d: 'A 300 EGP fee in 9px pale text. Costs need to be visible before people commit.', p: 'Dark pattern · hidden costs' },
+    ] },
+  { title: 'Account settings', brand: '⚙️', kind: 'Web app',
+    draw: () => html`${B(0, 0, CW, CH, { background: '#F9FAFB' })}
+      ${B(0, 0, 220, CH, { background: '#111827' })}${T(24, 26, '◆ Taskly', { fontSize: 20, fontWeight: 800, color: '#fff' })}
+      ${[['⚙️', 'Profile'], ['🔔', 'Privacy'], ['🔒', 'Notifications'], ['💳', 'Billing']].map(([ic, l], i) => B(16, 84 + i * 48, 188, 40, { borderRadius: 10, display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', color: i === 0 ? '#fff' : '#9CA3AF', background: i === 0 ? '#374151' : 'transparent', fontSize: 15, fontWeight: 600 }, html`<span>${ic}</span><span>${l}</span>`))}
+      ${T(260, 32, 'Settings', { fontSize: 28, fontWeight: 800, color: '#111827' })}
+      ${T(260, 92, 'EMAIL', { fontSize: 12, fontWeight: 700, color: '#6B7280', letterSpacing: '.08em' })}
+      ${B(254, 116, 712, 50, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 15, color: '#111827' }, html`<span>Don’t stop sending me fewer emails</span><span style=${{ width: 44, height: 26, borderRadius: 13, background: '#D1D5DB', position: 'relative', display: 'inline-block' }}><i style=${{ position: 'absolute', left: 3, top: 3, width: 20, height: 20, borderRadius: 10, background: '#fff' }}></i></span>`)}
+      ${B(254, 178, 712, 50, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 15, color: '#111827' }, html`<span>OAuth2 token refresh interval (ms)</span><span style=${{ border: '1px solid #D1D5DB', borderRadius: 8, padding: '4px 10px', fontFamily: 'monospace' }}>3600000</span>`)}
+      ${B(254, 254, 712, 130, { background: '#EEF2FF', borderRadius: 16 })}
+      ${T(280, 274, '🛡️ Two-factor authentication', { fontSize: 17, fontWeight: 800, color: '#1E1B4B' })}
+      ${T(280, 302, 'Add a second step when you log in to keep your account safe.', { fontSize: 14, color: '#4338CA' })}
+      ${BTN(280, 328, 140, 42, 'Turn on', { fontSize: 15 })}
+      ${T(440, 340, 'No thanks, I like getting hacked', { fontSize: 14, color: '#6B7280', textDecoration: 'underline' })}
+      ${T(260, 416, 'Changes are saved when you click Save.', { fontSize: 13, color: '#6B7280' })}
+      ${BTN(684, 556, 140, 46, 'Delete account', { fontSize: 15 })}${BTN(836, 556, 140, 46, 'Save changes', { fontSize: 15 })}`,
+    crimes: [
+      { r: [12, 128, 196, 92], t: 'Icons that mean the wrong thing', d: 'A bell for Privacy and a lock for Notifications. Icons must match what they label.', p: 'Consistency · recognition' },
+      { r: [248, 110, 724, 62], t: 'Double-negative toggle', d: '“Don’t stop sending me fewer emails”. Nobody can tell what ON or OFF means.', p: 'Clear language · match the real world' },
+      { r: [248, 172, 724, 62], t: 'Developer jargon', d: 'Token refresh interval in milliseconds is system talk, not something a user should ever set.', p: 'Speak the user’s language' },
+      { r: [432, 326, 300, 44], t: 'Confirmshaming', d: '“No thanks, I like getting hacked” guilt-trips people into saying yes.', p: 'Dark pattern · manipulative copy' },
+      { r: [678, 550, 304, 58], t: 'Delete looks like Save', d: '“Delete account” has the same style as “Save changes” and sits right next to it.', p: 'Error prevention · destructive actions' },
+    ] },
+];
+const inR = (x, y, r) => x * CW >= r[0] && x * CW <= r[0] + r[2] && y * CH >= r[1] && y * CH <= r[1] + r[3];
+const pinsList = v => (v && typeof v === 'object' ? Object.keys(v).filter(k => /^p[0-5]$/.test(k)).sort().map(k => v[k]).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)) : []);
+// score one scene: { [pid]: { pts, found:[crimeIdx], first:[crimeIdx], wrong } }
+function scoreScene(si, order, allPins) {
+  const sc = SCENES[si], res = {};
+  const firsts = sc.crimes.map((c, ci) => { let best = null; order.forEach(p => { pinsList(allPins[p.id]?.[si]).forEach(pin => { if (inR(pin.x, pin.y, c.r) && (!best || pin.t < best.t)) best = { id: p.id, t: pin.t }; }); }); return best && best.id; });
+  order.forEach(p => { const pins = pinsList(allPins[p.id]?.[si]); const found = sc.crimes.map((c, ci) => pins.some(pin => inR(pin.x, pin.y, c.r)) ? ci : -1).filter(ci => ci >= 0);
+    const wrong = pins.filter(pin => !sc.crimes.some(c => inR(pin.x, pin.y, c.r))).length; const first = found.filter(ci => firsts[ci] === p.id);
+    res[p.id] = { pts: Math.max(0, found.length * 100 + first.length * 50 - wrong * 10), found, first, wrong }; });
+  return { res, firsts };
+}
+
+function Stage({ si, onPick, children }) {
+  const box = useRef(null); const [w, setW] = useState(900);
+  useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); return () => ro.disconnect(); }, []);
+  const k = w / CW;
+  const click = e => { if (!onPick) return; const r = box.current.getBoundingClientRect(); onPick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
+  return html`<div className=${'scene' + (onPick ? ' hunting' : '')} ref=${box} onClick=${click} style=${{ height: CH * k }}>
+    <div className="sceneInner" style=${{ transform: `scale(${k})` }}>${SCENES[si].draw()}</div>${children}</div>`;
+}
+const pct = (v, of) => (v / of * 100) + '%';
+
+function useAllPins(ctx, active) {
+  const { order, dbRef, base, game } = ctx; const [all, setAll] = useState({});
+  const ids = order.map(p => p.id).join(',');
+  useEffect(() => { if (!active || !dbRef.current) return; let dead = false;
+    Promise.all(order.map(p => get(ref(dbRef.current, base + 'pins/' + p.id)).then(s => [p.id, s.val() || {}]).catch(() => [p.id, {}]))).then(rows => { if (!dead) setAll(Object.fromEntries(rows)); });
+    return () => { dead = true; }; }, [active, ids, game.cStage, game.cScene]);
+  return all;
+}
+
+function Crime({ ctx }) {
+  const { game, uid, order, isOwner, dbRef, base, react } = ctx;
+  const si = Math.min(Math.max(0, game.cScene || 0), SCENES.length - 1), stage = game.cStage || 'intro', sc = SCENES[si];
+  const now = useNow(250);
+  const left = game.cEndAt ? Math.max(0, Math.ceil((game.cEndAt - now) / 1000)) : SEARCH_S;
+  const searching = stage === 'search' && left > 0;
+  const [mine, setMine] = useState([]);
+  useEffect(() => { setMine([]); if (!dbRef.current) return; get(ref(dbRef.current, base + 'pins/' + uid + '/' + si)).then(s => setMine(pinsList(s.val()))).catch(() => {}); }, [si, uid]);
+  const save = list => safe(set(ref(dbRef.current, base + 'pins/' + uid + '/' + si), list.length ? Object.fromEntries(list.map((p, i) => ['p' + i, { x: +p.x.toFixed(4), y: +p.y.toFixed(4), t: p.t }])) : null));
+  const pick = (x, y) => { if (!searching) return; const hit = mine.findIndex(p => Math.hypot((p.x - x) * CW, (p.y - y) * CH) < 22);
+    if (hit >= 0) { const n = mine.filter((_, i) => i !== hit); setMine(n); save(n); tone(400, .06, 'sine', .06); return; }
+    if (mine.length >= MAX_PINS) { tone(200, .12, 'sawtooth', .05); toast('🔍 You’ve used all ' + MAX_PINS + ' pins. Tap a pin to move it.'); return; }
+    const n = [...mine, { x, y, t: snow() }]; setMine(n); save(n); tone(900, .05, 'sine', .07); };
+  const prevLeft = useRef(left);
+  useEffect(() => { const p = prevLeft.current; prevLeft.current = left; if (stage !== 'search') return; if (p > 10 && left <= 10 && left > 0) chime(); else if (left <= 3 && left > 0 && p !== left) tone(660, .1, 'sine', .08); if (p > 0 && left === 0) { fanfare(); toast('⏱️ Time’s up! Pins are locked.'); } }, [left]);
+  const prevRev = useRef(game.cReveal || 0);
+  useEffect(() => { const r = game.cReveal || 0; if (stage === 'reveal' && r > prevRev.current) { clunk(); applause(1); } prevRev.current = r; }, [game.cReveal, stage]);
+  // host: auto-lock when the clock hits zero
+  useEffect(() => { if (isOwner && stage === 'search' && game.cEndAt && left === 0) { const t = setTimeout(() => ctx.setGame({ cStage: 'reveal', cReveal: 0 }), 1500); return () => clearTimeout(t); } }, [isOwner, stage, left === 0]);
+
+  const showAll = stage === 'reveal' || stage === 'board' || stage === 'final';
+  const allPins = useAllPins(ctx, showAll);
+  const scored = useMemo(() => showAll ? scoreScene(si, order, allPins) : null, [showAll, si, order, allPins]);
+  const totals = useMemo(() => { if (!showAll) return null; const tot = {}; order.forEach(p => tot[p.id] = 0); for (let s = 0; s <= si; s++) { if (s === si && stage === 'reveal') continue; const r = scoreScene(s, order, allPins).res; order.forEach(p => tot[p.id] += r[p.id].pts); } return tot; }, [showAll, si, stage, order, allPins]);
+  const color = id => AV[Math.max(0, order.findIndex(p => p.id === id)) % AV.length];
+  const nameOf = id => (order.find(p => p.id === id) || {}).name || '?';
+  const rev = Math.min(game.cReveal || 0, sc.crimes.length);
+
+  const head = html`<div className="crimeHead">
+    <div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${sc.brand} <span>${sc.title}</span></h1><p className="sub">${sc.kind} · 5 UX crimes are hiding here.</p></div>
+    ${stage === 'search' ? html`<div className="crimeClock"><div className=${'big' + (left <= 10 ? ' hot' : '')}>${fmt(left)}</div><div className="kbd">🔍 ${MAX_PINS - mine.length} pins left</div></div>` : null}</div>`;
+
+  if (stage === 'final') {
+    const rank = order.map(p => ({ p, s: totals ? totals[p.id] : 0 })).sort((a, b) => b.s - a.s || order.indexOf(a.p) - order.indexOf(b.p));
+    return html`<div className="crimeWrap"><${FinalBoard} rank=${rank} order=${order} react=${react}/></div>`;
+  }
+  if (stage === 'board') {
+    const rank = order.map(p => ({ p, s: totals[p.id], gain: scored.res[p.id] })).sort((a, b) => b.s - a.s || order.indexOf(a.p) - order.indexOf(b.p));
+    return html`<div className="crimeWrap">${head}<div className="board">
+      <h2>Detective rankings after scene ${si + 1}</h2>
+      ${rank.map((r, i) => html`<div key=${r.p.id} className=${'brow' + (r.p.id === uid ? ' me' : '')}><span className="bpos">${i + 1}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b>
+        <span className="kbd">+${r.gain.pts} this scene · ${r.gain.found.length}/5 found${r.gain.first.length ? ' · ⭐' + r.gain.first.length + ' first' : ''}${r.gain.wrong ? ' · ' + r.gain.wrong + ' misses' : ''}</span><span className="bpts">${r.s}</span></div>`)}
+    </div></div>`;
+  }
+  return html`<div className="crimeWrap">${head}
+    <div className=${'crimeBody' + (stage === 'reveal' ? ' withList' : '')}>
+      <div className="sceneBox">
+        <${Stage} si=${si} onPick=${searching ? pick : null}>
+          ${stage === 'intro' ? html`<div className="sceneCover"><div className="tape">🚨 CRIME SCENE · DO NOT CROSS 🚨</div><p>${isOwner ? 'Start the search from the host bar when everyone is ready.' : 'Get ready! The host will start the search.'}</p><p className="kbd">You’ll have ${SEARCH_S} seconds and ${MAX_PINS} pins. Tap every UX crime you can find.</p></div>` : null}
+          ${stage === 'search' && left === 0 ? html`<div className="sceneCover light"><div className="tape">⏱️ TIME’S UP</div></div>` : null}
+          ${stage === 'reveal' ? sc.crimes.slice(0, rev).map((c, ci) => html`<div key=${'h' + ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`) : null}
+          ${stage === 'reveal' ? order.flatMap(p => pinsList(allPins[p.id]?.[si]).map((pin, k) => html`<i key=${p.id + k} className="pin other" title=${p.name} style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1), background: color(p.id) }}></i>`)) : null}
+          ${stage === 'search' ? mine.map((pin, k) => html`<span key=${'m' + k} className="pin mine" style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1) }}>${k + 1}</span>`) : null}
+        <//>
+        ${stage === 'search' && searching ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 8 }}>Tap a UX crime to drop a pin. Tap your pin again to remove it. Other players can’t see your pins.</p>` : null}
+      </div>
+      ${stage === 'reveal' ? html`<div className="reports">
+        <div className="lab" style=${{ color: 'var(--gold)' }}>Crime reports · ${rev} of ${sc.crimes.length}</div>
+        ${sc.crimes.map((c, ci) => ci < rev ? html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span>
+            <div className="finders">${order.filter(p => scored.res[p.id].found.includes(ci)).map(p => html`<span key=${p.id} className="chip tiny" title=${p.name}><${Av} p=${p} i=${order.indexOf(p)}/>${p.name}${scored.firsts[ci] === p.id ? ' ⭐' : ''}</span>`)}${order.some(p => scored.res[p.id].found.includes(ci)) ? null : html`<span className="kbd">Nobody caught this one 😶</span>`}</div></div></div>`
+          : html`<div key=${ci} className="report locked"><div className="rnum">${ci + 1}</div><div><b>Sealed evidence</b><p>The host reveals this next.</p></div></div>`)}
+        <${ReactBar} react=${react}/>
+      </div>` : null}
+    </div></div>`;
+}
+
+function FinalBoard({ rank, order, react }) {
+  useEffect(() => { fanfare(); applause(2.6); confetti(220); }, []);
+  const top = rank.slice(0, 3), pod = [top[1], top[0], top[2]].filter(Boolean);
+  return html`<div className="final">
+    <div className="tape">🕵️ CASE CLOSED</div>
+    <h1>Detective of the day: <span>${top[0] ? top[0].p.name : '—'}</span></h1>
+    <div className="podium">${pod.map(r => { const place = rank.indexOf(r) + 1; return html`<div key=${r.p.id} className=${'pod p' + place}><span className="medal">${['🥇', '🥈', '🥉'][place - 1]}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b><span className="bpts">${r.s}</span><div className="block">${place}</div></div>`; })}</div>
+    <div className="board compact">${rank.slice(3).map((r, i) => html`<div key=${r.p.id} className="brow"><span className="bpos">${i + 4}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b><span></span><span className="bpts">${r.s}</span></div>`)}</div>
+    <${ReactBar} react=${react}/>
+  </div>`;
+}
+
+function CrimeStepper({ game }) {
+  const si = game.cScene || 0, stage = game.cStage || 'intro';
+  const steps = [...SCENES.map((s, i) => [i, s.brand]), ['f', '🏆']];
+  return html`<nav className="stepper" aria-label="Crime scenes">${steps.map(([k, e], i) => { const done = stage === 'final' ? k !== 'f' : i < si; const now = stage === 'final' ? k === 'f' : i === si;
+    return html`<${React.Fragment} key=${k}>${i > 0 ? html`<span className=${'seg' + (done || now ? ' done' : '')}></span>` : null}<span className=${'stp' + (done ? ' done' : now ? ' now' : '')}><span className="dot">${done ? '✓' : e}</span><span className="sl">${k === 'f' ? 'Final' : 'Scene ' + (i + 1)}${now ? html`<small>${{ intro: 'get ready', search: 'searching', reveal: 'reveal', board: 'scores', final: 'now' }[stage]}</small>` : null}</span></span><//>`; })}</nav>`;
+}
+
+function CrimeHostBar({ ctx, ask, sure }) {
+  const { game, setGame, clearPins } = ctx;
+  const now = useNow(250);
+  const si = game.cScene || 0, stage = game.cStage || 'intro', left = game.cEndAt ? Math.max(0, Math.ceil((game.cEndAt - now) / 1000)) : SEARCH_S;
+  const rev = game.cReveal || 0, last = si >= SCENES.length - 1;
+  if (stage === 'intro') return html`<span className="hb-info">Scene ${si + 1}/${SCENES.length}</span><button className="cta red" onClick=${() => { chime(); setGame({ cStage: 'search', cEndAt: snow() + SEARCH_S * 1000 }); }}>🔍 Start the ${SEARCH_S}s search</button>`;
+  if (stage === 'search') return html`<span className="hb-info big">${fmt(left)}</span><button className="ghost" disabled=${left === 0} onClick=${() => setGame({ cEndAt: game.cEndAt + 15000 })}>+15 s</button><button className="cta red" onClick=${() => ask('es', () => setGame({ cStage: 'reveal', cReveal: 0, cEndAt: Math.min(game.cEndAt, snow()) }))}>${sure === 'es' ? 'End the search now?' : 'End search & reveal →'}</button>`;
+  if (stage === 'reveal') return html`<span className="hb-info">Crimes revealed: <b>${rev}/5</b></span>${rev < 5 ? html`<button className="cta" onClick=${() => setGame({ cReveal: rev + 1 })}>🚨 Reveal crime ${rev + 1}</button>` : html`<button className="cta red" onClick=${() => setGame({ cStage: 'board' })}>Show the scores →</button>`}`;
+  if (stage === 'board') return last ? html`<button className="cta red" onClick=${() => setGame({ cStage: 'final' })}>🏆 Final results</button>` : html`<button className="cta red" onClick=${() => setGame({ cScene: si + 1, cStage: 'intro', cReveal: 0, cEndAt: null })}>Next crime scene →</button>`;
+  return html`<span className="hb-info">Case closed 🕵️</span><button className="ghost" onClick=${() => ask('pa', () => { clearPins(); setGame({ cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); })}>${sure === 'pa' ? 'Play again? Click again' : '↺ Play again'}</button><button className="cta red" onClick=${() => setGame({ phase: 'lobby', mode: 'roulette' })}>🎰 Back to the lobby</button>`;
+}
+
 // ---------- host bar ----------
 function HostBar({ ctx }) {
-  const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions, resetGame, stepDown } = ctx;
+  const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions, resetGame, stepDown, mode, clearPins } = ctx;
   const now = useNow(phase === 'sketch' ? 250 : 5000);
   const [sure, setSure] = useState('');
   const ask = (k, fn) => { if (sure === k) { setSure(''); fn(); } else { setSure(k); setTimeout(() => setSure(s => s === k ? '' : s), 4000); } };
   const left = timeLeft(game, now), over = !!game.endAt && left === 0, running = !!game.endAt && left > 0;
   const voted = votes.filter(v => v.r === round && v.done).length;
   let main = null;
-  if (phase === 'lobby') main = html`<span className="hb-info">${order.length} in the studio</span><button className="cta red" disabled=${!order.length} onClick=${() => { chime(); setGame({ phase: 'play' }); }}>Start the show 🎬</button>`;
+  if (phase === 'lobby') main = html`<span className="hb-info">Game:</span><span className="gpick"><button className=${mode === 'roulette' ? 'on' : ''} aria-pressed=${mode === 'roulette'} onClick=${() => setGame({ mode: 'roulette' })}>🎰 UX Roulette</button><button className=${mode === 'crime' ? 'on' : ''} aria-pressed=${mode === 'crime'} onClick=${() => setGame({ mode: 'crime' })}>🕵️ Spot the UX Crime</button></span>
+    <span className="hb-info">${order.length} in the studio</span><button className="cta red" disabled=${!order.length} onClick=${() => { chime(); if (mode === 'crime') { clearPins(); setGame({ phase: 'crime', cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); } else setGame({ phase: 'play' }); }}>Start the show 🎬</button>`;
+  else if (phase === 'crime') main = html`<${CrimeHostBar} ctx=${ctx} ask=${ask} sure=${sure}/>`;
   else if (phase === 'play') main = html`${current ? html`<span className="hb-info">Now: <b>${current.name}</b></span>
       <button className="ghost" onClick=${() => spinFor(current.id)}>🎰 Spin for ${current.name}</button><button className="ghost" onClick=${() => skipFor(current.id)}>⏭ Skip</button>` : html`<span className="hb-info">Everyone has a challenge ✓</span>`}
     <button className="cta red" onClick=${() => allSpun ? (chime(), setGame({ phase: 'sketch', endAt: null, paused: null })) : ask('sk', () => setGame({ phase: 'sketch', endAt: null, paused: null }))}>${sure === 'sk' ? 'Not everyone spun. Go anyway?' : 'Go to sketch →'}</button>`;
@@ -405,7 +660,7 @@ function HostBar({ ctx }) {
   return html`<div className="hostbar" role="region" aria-label="Host controls"><span className="hb-tag">👑 Host</span>${main}
     <span className="hb-sp"></span>
     <button className="ghost sm" onClick=${invite}>${copied ? '✓ Copied' : '🔗 Invite link'}</button>
-    <button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button>
+    ${phase !== 'crime' && phase !== 'lobby' ? html`<button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button>` : null}
     <button className="ghost sm" onClick=${() => ask('sd', stepDown)}>${sure === 'sd' ? 'Give up the host seat?' : 'Step down'}</button>
     <button className="ghost sm danger" onClick=${() => ask('rg', resetGame)}>${sure === 'rg' ? 'Remove everyone & reset? Click again' : '⟲ Reset game'}</button></div>`;
 }
@@ -414,6 +669,7 @@ function StatusBar({ ctx }) {
   const { phase, game, allSpun, votes, round, uid, current } = ctx;
   let t = '';
   if (phase === 'lobby') t = '⏳ Waiting for the host to start the show…';
+  else if (phase === 'crime') t = { intro: '🚨 Next crime scene coming up. Get ready!', reveal: '🕵️ The host is revealing the crimes…', board: '📊 Scores are in. Next scene soon!', final: '' }[game.cStage || 'intro'] || '';
   else if (phase === 'play' && allSpun) t = '⏳ Everyone has a challenge. The host will start the sketch round.';
   else if (phase === 'play' && current && current.id !== uid) t = `🎰 Watching ${current.name} spin…`;
   else if (phase === 'sketch' && !game.endAt && game.paused == null) t = '⏳ The host will start the clock in a moment.';
@@ -434,8 +690,9 @@ function Stepper({ phase, isOwner, go }) {
 // ---------- live cursors ----------
 function Cursors({ cursors, order, uid, online }) {
   const now = useNow(1000);
+  const sc = document.querySelector('.scene'), sr = sc && sc.getBoundingClientRect();
   return html`<div className="cursors" aria-hidden="true">${cursors.map(c => { const i = order.findIndex(p => p.id === c.id); if (c.id === uid || i < 0 || (online && !online[c.id])) return null; const x = Number(c.x), y = Number(c.y); if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null; const age = now - (Number(c.t) || 0); if (age > 60000) return null; const idle = age > 8000; const col = AV[i % AV.length];
-    return html`<div key=${c.id} className=${'lcur' + (idle ? ' idle' : '')} style=${{ transform: `translate(${x * innerWidth}px, ${y * innerHeight}px)` }}>
+    return html`<div key=${c.id} className=${'lcur' + (idle ? ' idle' : '')} style=${{ transform: c.s ? (sr ? `translate(${sr.left + x * sr.width}px, ${sr.top + y * sr.height}px)` : 'translate(-99px,-99px)') : `translate(${x * innerWidth}px, ${y * innerHeight}px)` }}>
       <svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 2 L2 20 L7 15 L11 23 L14.5 21.5 L10.5 13.5 L18 13.5 Z" fill=${col} stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span className="tag" style=${{ background: col }}>${order[i].name}</span></div>`; })}</div>`;
 }
@@ -534,11 +791,14 @@ function App() {
   const pending = order.filter(p => !p.spins[round] && !p.skip[round]);
   const current = pending[0], next = pending[1];
   const allSpun = order.length > 0 && !current;
-  const phase = PHASES.some(([k]) => k === game.phase) ? game.phase : 'lobby';
+  const phase = PHASES.some(([k]) => k === game.phase) || game.phase === 'crime' ? game.phase : 'lobby';
+  const mode = game.mode === 'crime' ? 'crime' : 'roulette';
   const spinFor = id => { const res = pickRes(order, round); safe(update(ref(dbRef.current, base + 'players/' + id), { ['spins/' + round]: res, ['spunAt/' + round]: snow() })); };
   const skipFor = id => safe(update(ref(dbRef.current, base + 'players/' + id), { ['skip/' + round]: true }));
+  const clearPins = () => order.forEach(p => safe(remove(ref(dbRef.current, base + 'pins/' + p.id))));
   const resetGame = async () => {
     const db = dbRef.current;
+    clearPins();
     await Promise.all(order.filter(p => p.id !== uid).flatMap(p => [remove(ref(db, base + 'players/' + p.id)), remove(ref(db, base + 'votes/' + p.id))]).map(safe));
     safe(remove(ref(db, base + 'votes/' + uid)));
     safe(update(ref(db, base + 'players/' + uid), { spins: null, spunAt: null, skip: null }));
@@ -556,7 +816,8 @@ function App() {
     const cref = ref(dbRef.current, base + 'cursors/' + uid);
     let last = 0, pend = null, timer = null;
     const send = () => { timer = null; last = Date.now(); if (pend) { set(cref, pend).catch(() => {}); pend = null; } };
-    const mv = e => { pend = { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), t: snow() }; if (!timer) timer = setTimeout(send, Math.max(0, 70 - (Date.now() - last))); };
+    const mv = e => { const sc = document.querySelector('.scene'); const r = sc && sc.getBoundingClientRect(); const inS = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      pend = inS ? { x: +((e.clientX - r.left) / r.width).toFixed(4), y: +((e.clientY - r.top) / r.height).toFixed(4), s: true, t: snow() } : { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), t: snow() }; if (!timer) timer = setTimeout(send, Math.max(0, 70 - (Date.now() - last))); };
     const out = () => { remove(cref).catch(() => {}); };
     addEventListener('pointermove', mv); document.addEventListener('mouseleave', out);
     return () => { removeEventListener('pointermove', mv); document.removeEventListener('mouseleave', out); if (timer) clearTimeout(timer); remove(cref).catch(() => {}); };
@@ -570,7 +831,7 @@ function App() {
     const myTurn = phase === 'play' && current && current.id === uid;
     if (p) {
       if (joined) order.forEach(x => { if (!p.ids.has(x.id) && x.id !== uid) toast('👋 ' + x.name + ' joined the show'); });
-      if (p.phase !== phase && p.joined) toast({ lobby: '🚪 Back to the waiting room', play: '🎰 The spin round has started!', sketch: '✏️ Sketch round! The host will start the clock.', share: '🎤 Share round: time to present', awards: '🏆 Award ceremony! Cast your votes.' }[phase]);
+      if (p.phase !== phase && p.joined) toast({ lobby: '🚪 Back to the waiting room', crime: '🕵️ Spot the UX Crime is starting!', play: '🎰 The spin round has started!', sketch: '✏️ Sketch round! The host will start the clock.', share: '🎤 Share round: time to present', awards: '🏆 Award ceremony! Cast your votes.' }[phase]);
       if (myTurn && !p.myTurn) { toast('🎯 Your turn to spin!'); chime(); }
       if (phase === 'sketch' && game.endAt && !p.endAt && game.paused == null && p.paused == null) toast('⏱️ The clock is running: 6 minutes!');
       if (p.joined && !joined && !leftRef.current) toast(game.resetAt && snow() - game.resetAt < 20000 ? '⟲ The host reset the game. Join again!' : 'The host removed you from the game.');
@@ -580,7 +841,7 @@ function App() {
     prev.current = { ids, phase, myTurn, endAt: game.endAt, paused: game.paused, joined, isOwner };
   }, [conn, pLoaded, order, phase, current, game.endAt, game.paused, joined, isOwner]);
 
-  const ctx = { game, order, votes, uid, isOwner, me, round, current, next, allSpun, setGame, writeMine, writeVote, join, kick, hostLogin, online, react, spinFor, skipFor, newRound, invite, copied, phase, clearReactions, resetGame, stepDown, leave, rename, host };
+  const ctx = { game, order, votes, uid, isOwner, me, round, current, next, allSpun, setGame, writeMine, writeVote, join, kick, hostLogin, online, react, spinFor, skipFor, newRound, invite, copied, phase, clearReactions, resetGame, stepDown, leave, rename, host, mode, clearPins, dbRef, base };
   const go = k => setGame(k === 'awards' ? { phase: k, reveal: null } : k === 'share' ? { phase: k, sharer: 0 } : { phase: k });
   const onlineN = order.filter(p => online[p.id]).length;
 
@@ -591,11 +852,11 @@ function App() {
   else if (conn === 'slow' && !gotGame.current) body = html`<div className="lobby"><div className="notice big2">The studio can’t be reached yet. The game appears as soon as it connects.</div></div>`;
   else if (!pLoaded) body = html`<div className="lobby"><div className="drum">Warming up the studio…</div></div>`;
   else if (!me || phase === 'lobby') body = html`<${WaitingRoom} ctx=${ctx}/>`;
-  else body = phase === 'play' ? html`<${Spin} key=${'spin' + round} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} key=${'aw' + round} ctx=${ctx}/>`;
+  else body = phase === 'crime' ? html`<${Crime} key=${'cr' + (game.cScene || 0)} ctx=${ctx}/>` : phase === 'play' ? html`<${Spin} key=${'spin' + round} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} key=${'aw' + round} ctx=${ctx}/>`;
 
   return html`<${React.Fragment}>
     <header><div className="logo"><i></i>UX ROULETTE</div>
-      ${me ? html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>` : null}
+      ${me ? (phase === 'crime' ? html`<${CrimeStepper} game=${game}/>` : html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>`) : null}
       ${hostErr ? html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>` : null}
       ${!me && host ? html`<span className="kbd">👑 Host: ${host.name}</span>` : null}
       ${me ? html`<div className="row"><span className="kbd online">🟢 ${onlineN} online${host && !isOwner ? ' · 👑 ' + host.name : ''}</span><${MeChip} me=${me} i=${order.indexOf(me)} rename=${rename} online=${!!online[uid]}/></div>` : null}

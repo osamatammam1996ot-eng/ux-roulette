@@ -268,6 +268,58 @@ main.withbar{padding-bottom:110px}
 .hostline{display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--mute);font-size:15px;padding-top:6px;border-top:1px dashed var(--line)}
 .hostline b{color:var(--ink)}
 .legend{text-align:center;margin:6px 0 0}
+.gpick{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.gpick button{padding:8px 14px;border-radius:999px;font-weight:700;color:var(--mute);min-height:40px}
+.gpick button.on{background:var(--gold);color:#2A0812}
+.upnext{color:var(--mute);font-size:15px}.upnext b{color:var(--gold)}
+.crimeWrap{max-width:1320px;margin:0 auto;width:100%;display:grid;gap:16px}
+.crimeHead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.crimeHead h1{font-size:clamp(26px,3vw,40px)}
+.crimeHead .sub{margin-top:4px}
+.crimeClock{text-align:right}
+.crimeClock .big{font-size:clamp(44px,6vw,72px);color:var(--gold)}
+.crimeClock .big.hot{color:#F43F5E;animation:pulse .5s ease-in-out infinite alternate}
+.tape{display:inline-block;font:400 18px Bungee,sans-serif;color:#111;background:repeating-linear-gradient(-45deg,#FACC15 0 18px,#111 18px 22px,#FACC15 22px 40px);padding:8px 18px;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.35);transform:rotate(-2deg)}
+.tape.sm{font-size:12px;padding:4px 10px;margin-bottom:8px}
+.crimeBody{display:grid;gap:18px}
+.crimeBody.withList{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+.scene{position:relative;width:100%;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.45);outline:3px solid rgba(250,204,21,.5);background:#fff;user-select:none}
+.scene.hunting{cursor:crosshair;outline-color:#FACC15}
+.sceneInner{position:absolute;left:0;top:0;width:1000px;height:625px;transform-origin:0 0;font-family:Inter,Outfit,system-ui,sans-serif;pointer-events:none}
+.sceneInner .el{position:absolute;box-sizing:border-box}
+.sceneCover{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:rgba(20,4,10,.82);backdrop-filter:blur(6px);color:#fff;font-size:20px;padding:20px}
+.sceneCover.light{background:rgba(20,4,10,.35);backdrop-filter:none}
+.sceneCover p{margin:0}
+.pin{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.pin.mine{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:translate(-4px,-26px) rotate(-45deg);background:#E11D48;border:2px solid #fff;color:#fff;font:800 13px Outfit,sans-serif;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.4);animation:pop .3s}
+.pin.mine{line-height:1}
+.pin.other{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);animation:pop .4s}
+.hot{position:absolute;border:3px solid #FACC15;border-radius:10px;background:rgba(250,204,21,.18);box-shadow:0 0 0 3px rgba(17,17,17,.6),0 0 24px rgba(250,204,21,.6);animation:pop .5s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+.hot span{position:absolute;top:-14px;left:-14px;width:28px;height:28px;border-radius:50%;background:#FACC15;color:#111;font:400 14px Bungee,sans-serif;display:grid;place-items:center;border:2px solid #111}
+.reports{display:grid;gap:10px;max-height:calc(100vh - 220px);overflow:auto;padding-right:4px}
+.report{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--line);animation:pop .5s}
+.report .rnum{width:34px;height:34px;border-radius:50%;background:#FACC15;color:#111;font:400 15px Bungee,sans-serif;display:grid;place-items:center}
+.report b{font-size:17px}.report p{margin:4px 0 6px;color:var(--mute);font-size:14px;line-height:1.4}
+.report .rp{font-size:12px;font-weight:700;color:var(--gold)}
+.report.locked{opacity:.45;animation:none}.report.locked .rnum{background:rgba(255,255,255,.12);color:var(--mute)}
+.finders{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip.tiny{padding:3px 10px 3px 4px;min-height:30px;font-size:13px}.chip.tiny .av{width:22px;height:22px;font-size:11px}
+.board{max-width:760px;width:100%;margin:0 auto;display:grid;gap:8px}
+.board h2{font:400 clamp(22px,2.4vw,30px) Bungee,sans-serif;text-align:center;margin:0 0 8px}
+.brow{display:grid;grid-template-columns:34px 32px auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);animation:pop .4s}
+.brow.me{border-color:var(--gold)}
+.brow .kbd{text-align:right}
+.bpos{font:400 18px Bungee,sans-serif;color:var(--gold)}
+.bpts{font:400 22px Bungee,sans-serif;color:var(--gold);font-variant-numeric:tabular-nums}
+.final{display:grid;justify-items:center;gap:18px;text-align:center}
+.final h1 span{display:block}
+.podium{display:flex;align-items:flex-end;gap:16px;justify-content:center}
+.pod{display:grid;justify-items:center;gap:6px;width:150px}
+.pod .medal{font-size:40px}.pod .av{width:52px;height:52px;font-size:22px}
+.pod .block{width:100%;border-radius:14px 14px 0 0;background:linear-gradient(180deg,var(--gold),#C2610C);color:#2A0812;font:400 34px Bungee,sans-serif;display:grid;place-items:center}
+.pod.p1 .block{height:150px}.pod.p2 .block{height:110px;filter:saturate(.6)}.pod.p3 .block{height:80px;filter:saturate(.4)}
+.board.compact{max-width:520px}
+@media(max-width:900px){.crimeBody.withList{grid-template-columns:minmax(0,1fr)}.reports{max-height:none}.brow{grid-template-columns:28px 32px minmax(0,1fr) auto}.brow .kbd{display:none}}
 @media(max-width:900px){.spinGrid,.stage{grid-template-columns:minmax(0,1fr)}.steps{margin-inline:0;order:3;width:100%;justify-content:center}.beam{display:none}}
 @media(max-width:600px){.res{grid-template-columns:56px minmax(0,1fr)}.res .tools{grid-column:1/-1}.emo{width:56px;height:56px;font-size:30px}.steps button{padding:8px 12px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -279,6 +331,6 @@ main.withbar{padding-bottom:110px}
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

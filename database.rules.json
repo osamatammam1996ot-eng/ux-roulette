@@ -87,6 +87,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "s": {
+              ".validate": "newData.isBoolean()"
             }
           }
         },
@@ -114,6 +117,30 @@
             },
             "$other": {
               ".validate": false
+            }
+          }
+        },
+        "pins": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('rooms').child($room).child('game').child('cStage').val() !== 'search')",
+            ".write": "auth != null && root.child('rooms').child($room).child('game').child('admin').val() === auth.uid",
+            "$scene": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('game').child('cStage').val() === 'search' && (root.child('rooms').child($room).child('game').child('cScene').val() + '') === $scene && now <= root.child('rooms').child($room).child('game').child('cEndAt').val() + 3000",
+              "$k": {
+                ".validate": "($k === 'p0' || $k === 'p1' || $k === 'p2' || $k === 'p3' || $k === 'p4' || $k === 'p5') && newData.hasChildren(['x', 'y', 't'])",
+                "x": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+                },
+                "y": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+                },
+                "t": {
+                  ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
             }
           }
         }
