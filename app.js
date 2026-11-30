@@ -414,11 +414,11 @@ const SCENES = [
       ${B(664, 322, 280, 70, { background: '#FEE2E2', borderRadius: 12, color: '#B91C1C', fontSize: 14, fontWeight: 700, padding: '10px 14px', lineHeight: 1.35 }, '⏰ Hurry! Your cart expires in 01:59. 47 people are looking at this!')}
       ${T(664, 540, '🔒 Secure payment · 30-day returns', { fontSize: 13, color: '#059669', fontWeight: 600 })}`,
     crimes: [
-      { r: [48, 382, 548, 40], t: 'Pre-ticked consent', d: 'The box agreeing to marketing and sharing data with partners is already ticked. Consent has to be an active choice.', p: 'Dark pattern · privacy' },
-      { r: [50, 494, 544, 66], t: 'The main button looks disabled', d: 'Grey “Pay now” with pale text reads as unavailable, so people hesitate or think something is missing.', p: 'Affordance · visual hierarchy' },
-      { r: [656, 240, 304, 52], t: 'Hidden total and surprise fees', d: 'The real price only appears later, and the fees sit in tiny pale text. People should see the full cost before paying.', p: 'Dark pattern · hidden costs' },
-      { r: [656, 316, 296, 82], t: 'Fake urgency', d: 'A countdown and “47 people looking” pressure people into rushing a payment.', p: 'Dark pattern · false scarcity' },
-      { r: [50, 234, 544, 56], t: 'Placeholder used as a label', d: 'The card number field has no label. The hint disappears as soon as you type, and it fails contrast.', p: 'Forms · recognition over recall' },
+      { r: [48, 382, 548, 40], t: 'Pre-ticked consent', st: 'Pre-ticked consent', s: 'The box to share your data is already ticked.', d: 'The box agreeing to marketing and sharing data with partners is already ticked. Consent has to be an active choice.', p: 'Dark pattern · privacy' },
+      { r: [50, 494, 544, 66], t: 'The main button looks disabled', st: 'Pay button looks disabled', s: 'The main button is grey and pale.', d: 'Grey “Pay now” with pale text reads as unavailable, so people hesitate or think something is missing.', p: 'Affordance · visual hierarchy' },
+      { r: [656, 240, 304, 52], t: 'Hidden total and surprise fees', st: 'Hidden total and fees', s: 'The real price only appears later.', d: 'The real price only appears later, and the fees sit in tiny pale text. People should see the full cost before paying.', p: 'Dark pattern · hidden costs' },
+      { r: [656, 316, 296, 82], t: 'Fake urgency', st: 'Fake urgency', s: 'A countdown and “47 people looking” rush you.', d: 'A countdown and “47 people looking” pressure people into rushing a payment.', p: 'Dark pattern · false scarcity' },
+      { r: [50, 234, 544, 56], t: 'Placeholder used as a label', st: 'Placeholder as label', s: 'The card field has no label; the hint disappears when you type.', d: 'The card number field has no label. The hint disappears as soon as you type, and it fails contrast.', p: 'Forms · recognition over recall' },
     ] },
   { title: 'BankBuddy money transfer', brand: '💸', kind: 'Mobile app',
     draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#E0E7FF,#F5F3FF)' })}${PHONE(html`
@@ -434,11 +434,11 @@ const SCENES = [
       ${BTN(346, 500, 148, 52, 'Cancel', { background: '#4F46E5', color: '#fff' })}
       ${BTN(506, 500, 148, 52, 'Send', { background: 'transparent', color: '#6B7280', fontWeight: 500, fontSize: 15 })}`)}`,
     crimes: [
-      { r: [638, 50, 40, 36], t: 'Tiny close button', d: 'The ✕ is about 10px and pale. It is almost impossible to hit with a thumb, let alone with shaky hands.', p: 'Accessibility · touch target size' },
-      { r: [340, 198, 320, 102], t: 'Amount with no currency', d: '1500 what? Pounds, dollars, cents? Money fields must show the currency.', p: 'Error prevention · clarity' },
-      { r: [340, 360, 320, 52], t: 'Unhelpful error message', d: 'An error code with no cause and no fix. Say what went wrong and what to do next.', p: 'Help users recover from errors' },
-      { r: [340, 412, 320, 60], t: 'Recurring payment switched on by default', d: 'A one-off transfer quietly becomes a monthly one unless you notice the toggle.', p: 'Dark pattern · sneaky defaults' },
-      { r: [340, 494, 320, 64], t: 'Wrong button gets the emphasis', d: '“Cancel” is the big bright button and “Send” looks like plain text, so the main action is the hardest to find.', p: 'Visual hierarchy · primary action' },
+      { r: [638, 50, 40, 36], t: 'Tiny close button', st: 'Tiny close button', s: 'The ✕ is too small to tap.', d: 'The ✕ is about 10px and pale. It is almost impossible to hit with a thumb, let alone with shaky hands.', p: 'Accessibility · touch target size' },
+      { r: [340, 198, 320, 102], t: 'Amount with no currency', st: 'No currency', s: '“1500” of what?', d: '1500 what? Pounds, dollars, cents? Money fields must show the currency.', p: 'Error prevention · clarity' },
+      { r: [340, 360, 320, 52], t: 'Unhelpful error message', st: 'Useless error', s: 'A code with no cause and no fix.', d: 'An error code with no cause and no fix. Say what went wrong and what to do next.', p: 'Help users recover from errors' },
+      { r: [340, 412, 320, 60], t: 'Recurring payment switched on by default', st: 'Sneaky default', s: '“Repeat every month” is already on.', d: 'A one-off transfer quietly becomes a monthly one unless you notice the toggle.', p: 'Dark pattern · sneaky defaults' },
+      { r: [340, 494, 320, 64], t: 'Wrong button gets the emphasis', st: 'Wrong emphasis', s: 'Cancel is the big button; Send looks like plain text.', d: '“Cancel” is the big bright button and “Send” looks like plain text, so the main action is the hardest to find.', p: 'Visual hierarchy · primary action' },
     ] },
   { title: 'Sign up for StudyHub', brand: '📝', kind: 'Website',
     draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#ECFDF5,#EFF6FF)' })}
@@ -453,11 +453,11 @@ const SCENES = [
       ${BTN(282, 512, 210, 50, 'Reset form')}${BTN(508, 512, 210, 50, 'Create account')}
       ${T(388, 578, 'Already have an account? Log in', { fontSize: 13, color: '#4F46E5' })}`,
     crimes: [
-      { r: [276, 98, 448, 112], t: 'Invisible labels', d: 'Pale placeholders act as the only labels. They fail contrast and vanish once you start typing.', p: 'Accessibility · contrast' },
-      { r: [276, 214, 448, 78], t: 'Typing your email twice', d: 'A “confirm email” field adds work and still doesn’t stop typos. Show the email back instead.', p: 'Efficiency · minimal input' },
-      { r: [276, 378, 448, 78], t: 'Year picker starts at 1900', d: 'Three dropdowns, and the year list starts a century ago. Scrolling to 1998 is painful.', p: 'Efficiency · sensible defaults' },
-      { r: [276, 458, 300, 28], t: 'Required fields not marked', d: '“Some fields are required”, but which ones? Mark them where people fill them in.', p: 'Visibility · error prevention' },
-      { r: [276, 506, 448, 62], t: 'Destructive button looks like the main one', d: '“Reset form” looks exactly like “Create account” and sits right next to it. One slip wipes everything.', p: 'Error prevention · button styles' },
+      { r: [276, 98, 448, 112], t: 'Invisible labels', st: 'Invisible labels', s: 'Pale placeholders are the only labels.', d: 'Pale placeholders act as the only labels. They fail contrast and vanish once you start typing.', p: 'Accessibility · contrast' },
+      { r: [276, 214, 448, 78], t: 'Typing your email twice', st: 'Email typed twice', s: 'An extra “confirm email” field.', d: 'A “confirm email” field adds work and still doesn’t stop typos. Show the email back instead.', p: 'Efficiency · minimal input' },
+      { r: [276, 378, 448, 78], t: 'Year picker starts at 1900', st: 'Year list starts at 1900', s: 'Lots of scrolling to find your year.', d: 'Three dropdowns, and the year list starts a century ago. Scrolling to 1998 is painful.', p: 'Efficiency · sensible defaults' },
+      { r: [276, 458, 300, 28], t: 'Required fields not marked', st: 'Required fields not marked', s: '“Some fields are required”, but which?', d: '“Some fields are required”, but which ones? Mark them where people fill them in.', p: 'Visibility · error prevention' },
+      { r: [276, 506, 448, 62], t: 'Destructive button looks like the main one', st: 'Reset looks like Create', s: 'Reset looks like Create; one slip wipes the form.', d: '“Reset form” looks exactly like “Create account” and sits right next to it. One slip wipes everything.', p: 'Error prevention · button styles' },
     ] },
   { title: 'MediBook appointment', brand: '🩺', kind: 'Mobile app',
     draw: () => html`${B(0, 0, CW, CH, { background: 'linear-gradient(135deg,#F0FDFA,#ECFEFF)' })}${PHONE(html`
@@ -472,11 +472,11 @@ const SCENES = [
       ${B(346, 520, 308, 30, { fontSize: 9, color: '#D1D5DB', lineHeight: 1.3 }, 'Cancelling within 48 hours costs 300 EGP and is non-refundable.')}
       ${T(436, 568, '＋ Add to calendar', { fontSize: 13, color: '#0D9488', fontWeight: 600 })}`)}`,
     crimes: [
-      { r: [340, 184, 320, 62], t: 'Ambiguous date', d: 'Is 03/04/25 the 3rd of April or the 4th of March? Write the day and month in words.', p: 'Clarity · localisation' },
-      { r: [340, 270, 320, 104], t: 'Mixed time formats', d: '“14:00 PM”, “4 pm” and “17:30” in one list. Pick one format and stick to it.', p: 'Consistency and standards' },
-      { r: [340, 408, 160, 30], t: 'Colour is the only signal', d: 'Red and green dots with no labels are meaningless to colour-blind users and unclear to everyone else.', p: 'Accessibility · use of colour' },
-      { r: [340, 450, 320, 66], t: 'Vague button label', d: '“Submit” says nothing. “Book for 4 March, 10:30” tells people exactly what will happen.', p: 'Match the real world · clear labels' },
-      { r: [340, 517, 320, 40], t: 'Hidden cancellation fee', d: 'A 300 EGP fee in 9px pale text. Costs need to be visible before people commit.', p: 'Dark pattern · hidden costs' },
+      { r: [340, 184, 320, 62], t: 'Ambiguous date', st: 'Ambiguous date', s: 'Is 03/04/25 the 3rd of April or the 4th of March?', d: 'Is 03/04/25 the 3rd of April or the 4th of March? Write the day and month in words.', p: 'Clarity · localisation' },
+      { r: [340, 270, 320, 104], t: 'Mixed time formats', st: 'Mixed time formats', s: '“14:00 PM”, “4 pm” and “17:30” in one list.', d: '“14:00 PM”, “4 pm” and “17:30” in one list. Pick one format and stick to it.', p: 'Consistency and standards' },
+      { r: [340, 408, 160, 30], t: 'Colour is the only signal', st: 'Colour-only signal', s: 'Red and green dots with no labels.', d: 'Red and green dots with no labels are meaningless to colour-blind users and unclear to everyone else.', p: 'Accessibility · use of colour' },
+      { r: [340, 450, 320, 66], t: 'Vague button label', st: 'Vague button', s: '“Submit” doesn’t say what happens.', d: '“Submit” says nothing. “Book for 4 March, 10:30” tells people exactly what will happen.', p: 'Match the real world · clear labels' },
+      { r: [340, 517, 320, 40], t: 'Hidden cancellation fee', st: 'Hidden fee', s: 'A 300 EGP fee in tiny pale text.', d: 'A 300 EGP fee in 9px pale text. Costs need to be visible before people commit.', p: 'Dark pattern · hidden costs' },
     ] },
   { title: 'Account settings', brand: '⚙️', kind: 'Web app',
     draw: () => html`${B(0, 0, CW, CH, { background: '#F9FAFB' })}
@@ -494,11 +494,11 @@ const SCENES = [
       ${T(260, 416, 'Changes are saved when you click Save.', { fontSize: 13, color: '#6B7280' })}
       ${BTN(684, 556, 140, 46, 'Delete account', { fontSize: 15 })}${BTN(836, 556, 140, 46, 'Save changes', { fontSize: 15 })}`,
     crimes: [
-      { r: [12, 128, 196, 92], t: 'Icons that mean the wrong thing', d: 'A bell for Privacy and a lock for Notifications. Icons must match what they label.', p: 'Consistency · recognition' },
-      { r: [248, 110, 724, 62], t: 'Double-negative toggle', d: '“Don’t stop sending me fewer emails”. Nobody can tell what ON or OFF means.', p: 'Clear language · match the real world' },
-      { r: [248, 172, 724, 62], t: 'Developer jargon', d: 'Token refresh interval in milliseconds is system talk, not something a user should ever set.', p: 'Speak the user’s language' },
-      { r: [432, 326, 300, 44], t: 'Confirmshaming', d: '“No thanks, I like getting hacked” guilt-trips people into saying yes.', p: 'Dark pattern · manipulative copy' },
-      { r: [678, 550, 304, 58], t: 'Delete looks like Save', d: '“Delete account” has the same style as “Save changes” and sits right next to it.', p: 'Error prevention · destructive actions' },
+      { r: [12, 128, 196, 92], t: 'Icons that mean the wrong thing', st: 'Wrong icons', s: 'A bell for Privacy, a lock for Notifications.', d: 'A bell for Privacy and a lock for Notifications. Icons must match what they label.', p: 'Consistency · recognition' },
+      { r: [248, 110, 724, 62], t: 'Double-negative toggle', st: 'Double negative', s: '“Don’t stop sending me fewer emails”.', d: '“Don’t stop sending me fewer emails”. Nobody can tell what ON or OFF means.', p: 'Clear language · match the real world' },
+      { r: [248, 172, 724, 62], t: 'Developer jargon', st: 'Developer jargon', s: '“Token refresh interval (ms)”.', d: 'Token refresh interval in milliseconds is system talk, not something a user should ever set.', p: 'Speak the user’s language' },
+      { r: [432, 326, 300, 44], t: 'Confirmshaming', st: 'Confirmshaming', s: '“No thanks, I like getting hacked”.', d: '“No thanks, I like getting hacked” guilt-trips people into saying yes.', p: 'Dark pattern · manipulative copy' },
+      { r: [678, 550, 304, 58], t: 'Delete looks like Save', st: 'Delete looks like Save', s: 'Same style, side by side.', d: '“Delete account” has the same style as “Save changes” and sits right next to it.', p: 'Error prevention · destructive actions' },
     ] },
 ];
 const inR = (x, y, r) => x * CW >= r[0] && x * CW <= r[0] + r[2] && y * CH >= r[1] && y * CH <= r[1] + r[3];
@@ -878,10 +878,18 @@ function ScenePreview({ n }) {
       <div className="crimeBody withList"><div className="sceneBox"><${Stage} si=${si}>${sc.crimes.map((c, ci) => html`<div key=${ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`)}<//></div>
       <div className="reports">${sc.crimes.map((c, ci) => html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span></div></div>`)}</div></div></div></main><//>`;
 }
+function SceneCard({ n }) {
+  const si = Math.min(Math.max(0, n - 1), SCENES.length - 1), sc = SCENES[si];
+  return html`<div className="card">
+    <div className="cardHead"><span className="tape sm">SPOT THE UX CRIME · ${si + 1} / ${SCENES.length}</span><h1>${sc.brand} <span>${sc.title}</span></h1></div>
+    <div className="cardBody"><div><${Stage} si=${si}>${sc.crimes.map((c, ci) => html`<div key=${ci} className="hot" style=${{ left: pct(c.r[0], CW), top: pct(c.r[1], CH), width: pct(c.r[2], CW), height: pct(c.r[3], CH) }}><span>${ci + 1}</span></div>`)}<//></div>
+      <ol className="cardList">${sc.crimes.map((c, ci) => html`<li key=${ci}><span className="rnum">${ci + 1}</span><div><b>${c.st}</b><p>${c.s}</p></div></li>`)}</ol></div>
+  </div>`;
+}
 function Root() {
   const [h, setH] = useState(location.hash);
   useEffect(() => { const f = () => setH(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  const m = /^#scene-(\d)$/.exec(h);
-  return m ? html`<${ScenePreview} n=${+m[1]}/>` : html`<${App}/>`;
+  const m = /^#scene-(\d)$/.exec(h), c = /^#card-(\d)$/.exec(h);
+  return c ? html`<${SceneCard} n=${+c[1]}/>` : m ? html`<${ScenePreview} n=${+m[1]}/>` : html`<${App}/>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${Root}/>`);

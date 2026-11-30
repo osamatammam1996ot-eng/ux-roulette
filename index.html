@@ -321,6 +321,13 @@ main.withbar{padding-bottom:110px}
 .pod.p1 .block{height:150px}.pod.p2 .block{height:110px;filter:saturate(.6)}.pod.p3 .block{height:80px;filter:saturate(.4)}
 .board.compact{max-width:520px}
 @media(max-width:900px){.crimeBody.withList{grid-template-columns:minmax(0,1fr)}.reports{max-height:none}.brow{grid-template-columns:28px 32px minmax(0,1fr) auto}.brow .kbd{display:none}}
+.card{padding:28px 40px;display:grid;gap:18px;max-width:1500px;margin:0 auto}
+.cardHead h1{margin:6px 0 0;font-size:40px}
+.cardBody{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:28px;align-items:center}
+.cardList{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cardList li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.cardList .rnum{width:34px;height:34px;border-radius:50%;background:#FACC15;color:#111;font:400 15px Bungee,sans-serif;display:grid;place-items:center}
+.cardList b{font-size:19px}.cardList p{margin:3px 0 0;color:var(--mute);font-size:16px;line-height:1.35}
 @media(max-width:900px){.spinGrid,.stage{grid-template-columns:minmax(0,1fr)}.steps{margin-inline:0;order:3;width:100%;justify-content:center}.beam{display:none}}
 @media(max-width:600px){.res{grid-template-columns:56px minmax(0,1fr)}.res .tools{grid-column:1/-1}.emo{width:56px;height:56px;font-size:30px}.steps button{padding:8px 12px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -332,6 +339,6 @@ main.withbar{padding-bottom:110px}
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>
