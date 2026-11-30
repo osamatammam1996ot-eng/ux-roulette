@@ -143,6 +143,35 @@
               }
             }
           }
+        },
+        "answers": {
+          ".write": "auth != null && root.child('rooms').child($room).child('game').child('admin').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('rooms').child($room).child('game').child('mStage').val() !== 'write')",
+            "$r": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('game').child('phase').val() === 'copy' && root.child('rooms').child($room).child('game').child('mStage').val() === 'write' && (root.child('rooms').child($room).child('game').child('mRound').val() + '') === $r && now <= root.child('rooms').child($room).child('game').child('mEndAt').val() + 3000",
+              ".validate": "newData.hasChildren(['text', 't'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 140"
+              },
+              "t": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        },
+        "mvotes": {
+          ".write": "auth != null && root.child('rooms').child($room).child('game').child('admin').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('rooms').child($room).child('game').child('admin').val() === auth.uid || root.child('rooms').child($room).child('game').child('mStage').val() !== 'vote')",
+            "$r": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('game').child('phase').val() === 'copy' && root.child('rooms').child($room).child('game').child('mStage').val() === 'vote' && (root.child('rooms').child($room).child('game').child('mRound').val() + '') === $r",
+              ".validate": "newData.isString() && newData.val() !== $uid && newData.val().length <= 128 && root.child('rooms').child($room).child('answers').child(newData.val()).child($r).exists()"
+            }
+          }
         }
       }
     }

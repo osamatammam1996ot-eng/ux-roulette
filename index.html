@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UX Roulette</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Special+Elite&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Caveat:wght@600;700&family=DM+Serif+Display&family=Special+Elite&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a prime-time TV game show
    IDEA the studio set of a wheel-spinning quiz show
@@ -382,6 +382,77 @@ body.crime .final>.tape{background:none;color:#EF4444;border:5px solid #EF4444;b
 .caseArt .lens{position:absolute;right:0;top:2%;font-size:84px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5));animation:lens 6s ease-in-out infinite alternate}
 @keyframes lens{from{transform:translate(0,0) rotate(-8deg)}to{transform:translate(-30px,24px) rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.caseArt .lens{animation:none}}
+
+/* ---------- COPY THEME: a writer's desk at night (Microcopy Showdown) ---------- */
+body.copy{--bg:#131416;--ink:#F6F1E7;--mute:#BDB5A6;--panel:rgba(246,241,231,.06);--line:rgba(246,241,231,.15);--gold:#FF7A45}
+body.copy #space{background:linear-gradient(90deg,transparent calc(6vw - 1px),rgba(255,92,92,.28) calc(6vw - 1px),rgba(255,92,92,.28) calc(6vw + 1px),transparent calc(6vw + 1px)),repeating-linear-gradient(180deg,transparent 0 35px,rgba(130,170,255,.07) 35px 36px),radial-gradient(80% 70% at 50% 35%,#20222A,var(--bg) 78%)}
+body.copy #space::before{display:none}
+body.copy #space::after,body.copy .beam{display:none}
+body.copy .logo{color:#FF7A45;text-shadow:none}
+body.copy .title,body.copy h1{font-family:'DM Serif Display',Georgia,serif;letter-spacing:0;font-weight:400}
+body.copy .title{line-height:.95}
+body.copy h1 span,body.copy .winner{background-image:linear-gradient(90deg,#FFE3D3,#FF7A45)}
+body.copy .steps button[aria-current=true],body.copy .stp.now .dot,body.copy .cta.red,body.copy .yourturn,body.copy .onair{background:#FF7A45;color:#1A0E08;box-shadow:0 0 0 4px rgba(255,122,69,.18),0 6px 24px rgba(255,122,69,.3)}
+body.copy .seg.done,body.copy .bar i{background:#FF7A45}
+body.copy .gpick button.on{background:#FF7A45;color:#1A0E08}
+body.copy .hostbar,body.copy .statusbar{background:rgba(19,20,22,.95);border-color:rgba(255,122,69,.45)}
+body.copy .hb-tag{background:rgba(255,122,69,.14)}
+body.copy .tape{background:#F6F1E7;color:#1B1B1B;transform:rotate(-1.5deg)}
+body.copy .crimeClock .big{color:#FF7A45;font-family:'DM Serif Display',Georgia,serif}
+body.copy .crimeClock .big.hot{color:#F87171}
+body.copy .final>.tape{background:none;color:#FF7A45;border:5px solid #FF7A45;box-shadow:none;font:400 clamp(26px,3vw,38px) Bungee,sans-serif;padding:4px 22px;border-radius:8px;transform:rotate(-6deg);animation:stamp .55s cubic-bezier(.2,1.5,.4,1) both}
+.copyBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(18px,3vw,36px);align-items:start}
+@media(max-width:900px){.copyBody{grid-template-columns:minmax(0,1fr)}}
+.cpanel{display:grid;gap:12px;align-content:start}
+.cpanel p{margin:0}
+.badquote{font:22px/1.35 'Special Elite','Courier New',monospace;color:#F6F1E7;background:rgba(255,92,92,.1);border-left:4px solid #F87171;padding:14px 16px;border-radius:6px;text-decoration:line-through;text-decoration-color:rgba(248,113,113,.75);text-decoration-thickness:2px}
+.badquote.sm{font-size:15px;padding:10px 12px}
+.cin{width:100%;min-height:130px;border-radius:16px;border:2px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:14px 16px;font:20px/1.4 Outfit,sans-serif;resize:none}
+.cin:focus{outline:none;border-color:var(--gold)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cgrid.one{grid-template-columns:minmax(0,1fr)}
+.ccard{display:grid;gap:6px;text-align:left;padding:14px 16px;border-radius:14px;background:#F6F1E7;color:#1B1B1B;font-size:16px;line-height:1.4;border:3px solid transparent;box-shadow:0 8px 20px rgba(0,0,0,.35);overflow-wrap:anywhere;animation:pop .4s}
+button.ccard:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(255,122,69,.6)}
+.ccard .lt{font:400 13px Bungee,sans-serif;color:#C2410C;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ccard .lt .av{width:22px;height:22px;font-size:11px}
+.ccard.sel{border-color:#FF7A45;box-shadow:0 0 0 4px rgba(255,122,69,.3),0 8px 20px rgba(0,0,0,.35)}
+.ccard.mine{opacity:.55;cursor:default}
+.ccard.win{border-color:#FACC15;background:#FFF8DB}
+.ccard .vc{font-size:13px;font-weight:700;color:#6B5A44}
+.mini-board{display:grid;gap:6px}
+.mrow{display:grid;grid-template-columns:22px 28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.mrow.me{border-color:var(--gold)}
+.mrow .av{width:26px;height:26px;font-size:12px}
+.cm{position:relative;border-radius:26px;background:linear-gradient(135deg,#E0E7FF,#F5F3FF);padding:clamp(18px,3vw,30px);min-height:360px;display:grid;place-items:center;align-content:center;gap:10px;color:#111827;font-family:Outfit,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.45);outline:3px solid rgba(255,122,69,.45)}
+.cm.dim{background:linear-gradient(135deg,#9CA3AF,#6B7280)}
+.cm .scr{width:min(340px,100%);background:#fff;border-radius:22px;box-shadow:0 14px 34px rgba(17,24,39,.18);padding:20px;display:grid;gap:12px}
+.cm .scr.wide{width:min(440px,100%)}
+.cm .lbl{font-size:12px;color:#6B7280;font-weight:700}
+.cm .ico{font-size:30px;text-align:center}.cm .ico.big{font-size:52px;opacity:.55}
+.cm .ct{font-size:17px;line-height:1.4;font-weight:600;color:#111827;overflow-wrap:anywhere;text-align:center}
+.cm .ct.ph{color:#9CA3AF;font-weight:500;font-style:italic}
+.cm .ct.badc{font-family:'Courier New',monospace;font-weight:700;color:#7F1D1D}
+.cm .bad .ct{text-align:left}
+.cm .btn{border-radius:12px;padding:11px;text-align:center;font-weight:700;background:#4F46E5;color:#fff;font-size:15px}
+.cm .btn.ghost2{background:#F3F4F6;color:#111827}.cm .btn.red{background:#DC2626}
+.cm .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cm .line{display:flex;justify-content:space-between;font-size:14px;color:#374151}
+.cm .bad{background:#FEF2F2;border:1px solid #FECACA;border-radius:12px;padding:12px}
+.cm .url{font-size:11px;color:#6B7280;background:#F3F4F6;border-radius:8px;padding:6px 10px}
+.cm .fake{border:1.5px solid #D1D5DB;border-radius:10px;padding:10px 12px;color:#9CA3AF;font-size:14px}
+.cm.lock{background:linear-gradient(160deg,#1E3A8A,#7C3AED 60%,#DB2777);align-content:start;padding-top:40px}
+.cm .clock{font:600 64px/1 Outfit,sans-serif;color:#fff;text-align:center}
+.cm .date{color:rgba(255,255,255,.85);font-size:15px;text-align:center;margin-bottom:24px}
+.cm .push{width:min(360px,100%);background:rgba(255,255,255,.88);border-radius:20px;padding:14px 16px;display:grid;gap:4px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.cm .push .ct{text-align:left;font-size:15px}
+.copyArt{position:relative;width:min(520px,100%);display:grid;place-items:center;justify-self:center;padding:30px 0}
+.copyArt .paper{width:88%;background:#F6F1E7;color:#1B1B1B;border-radius:6px;box-shadow:0 30px 60px rgba(0,0,0,.55);transform:rotate(-3deg);padding:34px 30px 26px 54px;background-image:linear-gradient(90deg,transparent 38px,rgba(239,68,68,.45) 38px,rgba(239,68,68,.45) 40px,transparent 40px),repeating-linear-gradient(180deg,transparent 0 31px,rgba(59,130,246,.18) 31px 32px);display:grid;gap:2px}
+.copyArt .tw{font:17px/32px 'Special Elite','Courier New',monospace;color:#6B7280}
+.copyArt .tw s{text-decoration-color:#E11D48;text-decoration-thickness:3px}
+.copyArt .hand{font:700 27px/32px Caveat,cursive;color:#C2410C;margin:0 0 6px 10px;transform:rotate(-1deg)}
+.copyArt .facts{margin-top:10px;font:15px 'Special Elite',monospace;color:#44403C}
+.copyArt .pencil{position:absolute;right:2%;bottom:6%;font-size:78px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5));animation:lens 5s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.copyArt .pencil{animation:none}body.copy .final>.tape{animation:none}}
 </style>
 </head>
 <body>
@@ -390,6 +461,6 @@ body.crime .final>.tape{background:none;color:#EF4444;border:5px solid #EF4444;b
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=22"></script>
+<script type="module" src="app.js?v=23"></script>
 </body>
 </html>
