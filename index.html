@@ -464,6 +464,62 @@ button.ccard:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(2
 .aitag{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 8px;border-radius:999px;background:#DC2626;color:#fff;font:400 10px/1.6 Bungee,sans-serif;letter-spacing:.03em;box-shadow:0 0 0 2px rgba(220,38,38,.25),0 4px 12px rgba(220,38,38,.35);animation:aiwig 1.6s ease-in-out infinite;white-space:nowrap;justify-self:start}
 @keyframes aiwig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-6deg)}90%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}
 @media(prefers-reduced-motion:reduce){.aitag{animation:none}}
+
+/* ---------- COMPACT LAYER: less chrome, less scrolling (game screens and frames keep their size) ---------- */
+header{padding:10px max(2.5vw,14px);gap:12px}
+.logo{font-size:19px}.logo i{width:24px;height:24px}.logo b{font-size:20px}
+main{padding:4px max(2.5vw,14px) 20px}
+main.withbar{padding-bottom:84px}
+.stp{min-height:38px;gap:7px;padding:4px 6px;font-size:14px}
+.stp .dot{width:28px;height:28px;font-size:13px}
+.seg{width:clamp(12px,2.6vw,44px)}
+.title{font-size:clamp(40px,5.6vw,84px)}
+.sub{font-size:16px}
+.console{gap:10px}
+.room{gap:18px}
+.cover{gap:clamp(18px,3vw,44px)}
+.onair{font-size:12px;padding:6px 12px}
+.cta{padding:12px 22px;font-size:16px}
+.ghost{padding:8px 16px;min-height:40px}
+.nameIn{min-height:46px;padding:10px 16px;font-size:17px}
+.incard{padding:12px 14px;gap:8px;border-radius:18px}
+.hostline,.upnext{font-size:14px}
+.seats{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.seat{padding:12px 10px;gap:4px;border-radius:18px}
+.seat .bigav{width:54px;height:54px;font-size:22px}
+.how{gap:10px}.how div{padding:10px 14px;border-radius:16px}.how span{font-size:22px}.how b{font-size:16px;margin-top:2px}.how p{font-size:14px}
+.spinGrid{gap:clamp(16px,2.4vw,36px)}
+.crow{padding:8px 12px;gap:10px}
+.list{gap:6px}
+.challenge{padding:14px 18px;font-size:clamp(17px,1.4vw,20px);border-radius:20px}
+.crimeWrap{gap:10px}
+.crimeHead{gap:12px}
+.crimeHead h1{font-size:clamp(22px,2.4vw,32px)}
+.crimeHead .sub{font-size:15px;margin-top:2px}
+.tape.sm{margin-bottom:8px}
+.crimeClock .big{font-size:clamp(34px,4.4vw,54px)}
+.crimeBody{gap:14px}
+.reports{gap:8px;max-height:calc(100vh - 170px)}
+.report{padding:10px 12px;gap:10px;grid-template-columns:28px minmax(0,1fr);border-radius:14px}
+.report .rnum{width:28px;height:28px;font-size:13px}
+.report b{font-size:15px}.report p{font-size:14px;margin:2px 0}
+.board{gap:6px}.board h2{font-size:clamp(19px,2vw,24px);margin-bottom:4px}
+.brow{padding:8px 14px}
+.final{gap:12px}
+.hostbar{padding:7px 12px;gap:8px;bottom:10px;border-radius:20px}
+.hostbar .cta{min-height:40px;padding:9px 16px;font-size:15px}
+.hostbar .ghost{min-height:38px;padding:7px 14px}
+.statusbar{padding:9px 18px;bottom:12px}
+.copyBody{gap:clamp(14px,2.4vw,28px)}
+.cpanel{gap:9px}
+.badquote{font-size:18px;padding:10px 14px}.badquote.sm{font-size:14px;padding:8px 12px}
+.cin{min-height:96px;font-size:18px;padding:12px 14px}
+.cgrid{gap:9px}.ccard{padding:11px 14px;font-size:15px}
+.mrow{padding:6px 10px}
+.epick{padding:11px 14px}.epick .eq{font-size:21px}
+.card{padding:18px 28px;gap:12px}
+.cardHead h1{font-size:32px}
+.cardList{gap:8px}.cardList li{padding:9px 12px}.cardList b{font-size:16px}
 </style>
 </head>
 <body>
@@ -472,6 +528,6 @@ button.ccard:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(2
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=27"></script>
+<script type="module" src="app.js?v=28"></script>
 </body>
 </html>
