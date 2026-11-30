@@ -398,6 +398,7 @@ const B = (x, y, w, h, st, kids, cls) => html`<div className=${'el ' + (cls || '
 const T = (x, y, text, st) => html`<div className="el" style=${{ left: x, top: y, whiteSpace: 'nowrap', ...(st || {}) }}>${text}</div>`;
 const IN = (x, y, w, val, st) => B(x, y, w, 44, { border: '1.5px solid #D9DCE3', borderRadius: 10, background: '#fff', padding: '0 14px', display: 'flex', alignItems: 'center', fontSize: 15, color: '#111827', ...(st || {}) }, val);
 const BTN = (x, y, w, h, label, st) => B(x, y, w, h, { borderRadius: 12, display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 16, background: '#4F46E5', color: '#fff', ...(st || {}) }, label);
+const RT = (right, y, text, st) => B(right - 220, y, 220, undefined, { textAlign: 'right', whiteSpace: 'nowrap', ...(st || {}) }, text);
 const LBL = (x, y, text) => T(x, y, text, { fontSize: 13, fontWeight: 600, color: '#374151' });
 const PHONE = (kids, clock = '9:41') => html`${B(310, 6, 380, 613, { background: '#0B1020', borderRadius: 48, boxShadow: '0 30px 60px rgba(0,0,0,.45)' })}${B(322, 18, 356, 589, { background: '#fff', borderRadius: 38, overflow: 'hidden' })}${T(346, 30, clock, { fontSize: 13, fontWeight: 700, color: '#111' })}${T(612, 30, '▂▄▆ 🔋', { fontSize: 11, color: '#111' })}${kids}`;
 
@@ -418,15 +419,15 @@ const SCENES = [
       ${T(56, 582, 'Back to shipping', { fontSize: 13, color: '#4F46E5', textDecoration: 'underline' })}
       ${B(640, 104, 328, 500, { background: '#fff', borderRadius: 18, boxShadow: '0 6px 24px rgba(17,24,39,.08)' })}
       ${T(664, 122, 'Order summary', { fontSize: 18, fontWeight: 800, color: '#111827' })}
-      ${T(664, 164, '🎧 Wireless earbuds', { fontSize: 15, color: '#374151' })}${T(872, 164, '1,499', { fontSize: 15, color: '#111827', fontWeight: 700 })}
-      ${T(664, 196, '📱 Phone case × 2', { fontSize: 15, color: '#374151' })}${B(796, 197, 40, 18, { background: '#FEE2E2', color: '#B91C1C', borderRadius: 6, fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }, '−20%')}${T(888, 196, '498', { fontSize: 15, color: '#111827', fontWeight: 700 })}
-      ${T(664, 228, '🔌 USB-C cable', { fontSize: 15, color: '#374151' })}${T(888, 228, '150', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 164, '🎧 Wireless earbuds', { fontSize: 15, color: '#374151' })}${RT(944, 164, '1,499', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 196, '📱 Phone case × 2', { fontSize: 15, color: '#374151' })}${B(796, 197, 40, 18, { background: '#FEE2E2', color: '#B91C1C', borderRadius: 6, fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center' }, '−20%')}${RT(944, 196, '498', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 228, '🔌 USB-C cable', { fontSize: 15, color: '#374151' })}${RT(944, 228, '150', { fontSize: 15, color: '#111827', fontWeight: 700 })}
       ${B(664, 262, 280, 1, { background: '#E5E7EB' })}
-      ${T(664, 278, 'Subtotal', { fontSize: 15, color: '#374151' })}${T(872, 278, '2,147', { fontSize: 15, color: '#111827', fontWeight: 700 })}
-      ${T(664, 306, 'Coupon SAVE10 (−10%)', { fontSize: 15, color: '#374151' })}${T(882, 306, '−150', { fontSize: 15, color: '#059669', fontWeight: 700 })}
-      ${T(664, 336, 'Delivery', { fontSize: 15, color: '#374151' })}${T(896, 336, '45', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 278, 'Subtotal', { fontSize: 15, color: '#374151' })}${RT(944, 278, '2,147', { fontSize: 15, color: '#111827', fontWeight: 700 })}
+      ${T(664, 306, 'Coupon SAVE10 (−10%)', { fontSize: 15, color: '#374151' })}${RT(944, 306, '−150', { fontSize: 15, color: '#059669', fontWeight: 700 })}
+      ${T(664, 336, 'Delivery', { fontSize: 15, color: '#374151' })}${RT(944, 336, '45', { fontSize: 15, color: '#111827', fontWeight: 700 })}
       ${B(664, 370, 280, 1, { background: '#E5E7EB' })}
-      ${T(664, 386, 'Total (EGP)', { fontSize: 18, color: '#111827', fontWeight: 800 })}${T(876, 386, '2,042', { fontSize: 18, color: '#111827', fontWeight: 800 })}
+      ${T(664, 386, 'Total (EGP)', { fontSize: 18, color: '#111827', fontWeight: 800 })}${RT(944, 386, '2,042', { fontSize: 18, color: '#111827', fontWeight: 800 })}
       ${T(664, 560, '🔒 Secure payment · 30-day returns', { fontSize: 13, color: '#059669', fontWeight: 600 })}`,
     crimes: [
       { r: [50, 428, 360, 30], t: 'Pre-ticked partner offers', st: 'Pre-ticked consent', s: 'A faded grey box sharing you with partners is already ticked.', d: 'The opt-in is pre-checked and styled to fade away. Consent must be an active choice.', p: 'Dark pattern · privacy' },
@@ -553,7 +554,7 @@ const SCENES = [
         ${T(650, y + 30, dur, { fontSize: 14, color: '#334155', fontWeight: 600 })}
         ${T(750, y + 30, st, { fontSize: 13, color: st === 'Nonstop' ? '#059669' : '#B45309', fontWeight: 600 })}
         ${i === 2 ? B(862, y + 8, 66, 18, { background: '#DCFCE7', color: '#166534', borderRadius: 9, fontSize: 10, fontWeight: 800, display: 'grid', placeItems: 'center' }, 'CHEAPEST') : null}
-        ${T(862, y + 30, pr, { fontSize: 19, fontWeight: 800, color: '#0F172A' })}${T(930, y + 36, 'EGP', g)}`; })}`;
+        ${RT(922, y + 30, pr, { fontSize: 19, fontWeight: 800, color: '#0F172A' })}${T(930, y + 36, 'EGP', g)}`; })}`;
     },
     crimes: [
       { r: [770, 72, 212, 30], t: 'Says sorted by price, isn’t', st: 'Fake sort', s: 'Sorted “low → high”, but prices go 1,850, 2,100, 1,790…', d: 'The list claims an order it doesn’t follow, so people miss the best option.', p: 'Visibility of system status · trust' },
