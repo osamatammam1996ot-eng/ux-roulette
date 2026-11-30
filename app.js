@@ -886,6 +886,16 @@ function CrimeHostBar({ ctx, ask, sure }) {
 }
 
 // ---------- host bar ----------
+function HostMenu({ invite, copied, items, ask, sure }) {
+  const [open, setOpen] = useState(false), box = useRef(null);
+  useEffect(() => { if (!open) return; const off = e => { if (box.current && !box.current.contains(e.target)) setOpen(false); }; const esc = e => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc); return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); }; }, [open]);
+  return html`<div className="hb-tools" ref=${box}>
+    <button className="hb-icon" onClick=${invite} title="Copy the invite link" aria-label="Copy the invite link">${copied ? '✓' : '🔗'}</button>
+    <button className=${'hb-icon' + (open ? ' on' : '')} onClick=${() => setOpen(o => !o)} aria-expanded=${open} aria-haspopup="menu" title="More host options" aria-label="More host options">⋯</button>
+    ${open ? html`<div className="hb-pop" role="menu">${items.map(it => html`<button key=${it.k} role="menuitem" className=${'hb-item' + (it.danger ? ' danger' : '') + (sure === it.k ? ' arm' : '')} onClick=${() => ask(it.k, () => { setOpen(false); it.fn(); })}>${sure === it.k ? it.ask : it.label}</button>`)}</div>` : null}
+  </div>`;
+}
 function HostBar({ ctx }) {
   const { game, order, round, setGame, current, allSpun, spinFor, skipFor, votes, newRound, invite, copied, phase, clearReactions, resetGame, stepDown, mode, clearPins, clearCopy } = ctx;
   const now = useNow(phase === 'sketch' ? 250 : 5000);
@@ -894,8 +904,8 @@ function HostBar({ ctx }) {
   const left = timeLeft(game, now), over = !!game.endAt && left === 0, running = !!game.endAt && left > 0;
   const voted = votes.filter(v => v.r === round && v.done).length;
   let main = null;
-  if (phase === 'lobby') main = html`<span className="hb-info">Game:</span><span className="gpick"><button className=${mode === 'roulette' ? 'on' : ''} aria-pressed=${mode === 'roulette'} onClick=${() => setGame({ mode: 'roulette' })}>🎰 UX Roulette</button><button className=${mode === 'crime' ? 'on' : ''} aria-pressed=${mode === 'crime'} onClick=${() => setGame({ mode: 'crime' })}>🕵️ Spot the UX Crime</button><button className=${mode === 'copy' ? 'on' : ''} aria-pressed=${mode === 'copy'} onClick=${() => setGame({ mode: 'copy' })}>✍️ Microcopy Showdown</button></span>
-    <span className="hb-info">${order.length} in the studio</span><button className="cta red" disabled=${!order.length} onClick=${() => { chime(); if (mode === 'crime') { clearPins(); setGame({ phase: 'crime', cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); } else if (mode === 'copy') { clearCopy(); setGame({ phase: 'copy', mRound: 0, mStage: 'intro', mEndAt: null }); } else setGame({ phase: 'play' }); }}>Start the show 🎬</button>`;
+  if (phase === 'lobby') main = html`<span className="gpick" role="group" aria-label="Choose the game"><button className=${mode === 'roulette' ? 'on' : ''} aria-pressed=${mode === 'roulette'} onClick=${() => setGame({ mode: 'roulette' })}>🎰 Roulette</button><button className=${mode === 'crime' ? 'on' : ''} aria-pressed=${mode === 'crime'} onClick=${() => setGame({ mode: 'crime' })}>🕵️ Crime</button><button className=${mode === 'copy' ? 'on' : ''} aria-pressed=${mode === 'copy'} onClick=${() => setGame({ mode: 'copy' })}>✍️ Microcopy</button></span>
+    <span className="hb-chip">👥 ${order.length} in the studio</span><button className="cta red" disabled=${!order.length} onClick=${() => { chime(); if (mode === 'crime') { clearPins(); setGame({ phase: 'crime', cScene: 0, cStage: 'intro', cReveal: 0, cEndAt: null }); } else if (mode === 'copy') { clearCopy(); setGame({ phase: 'copy', mRound: 0, mStage: 'intro', mEndAt: null }); } else setGame({ phase: 'play' }); }}>Start the show 🎬</button>`;
   else if (phase === 'crime') main = html`<${CrimeHostBar} ctx=${ctx} ask=${ask} sure=${sure}/>`;
   else if (phase === 'copy') main = html`<${CopyHostBar} ctx=${ctx} ask=${ask} sure=${sure}/>`;
   else if (phase === 'play') main = html`${current ? html`<span className="hb-info">Now: <b>${current.name}</b></span>
@@ -914,12 +924,14 @@ function HostBar({ ctx }) {
       <button className="cta red" onClick=${() => voted === order.length ? setGame({ reveal: AWARDS.length - 1, revealAt: snow() }) : ask('rv', () => setGame({ reveal: AWARDS.length - 1, revealAt: snow() }))}>${sure === 'rv' ? 'Not everyone voted. Reveal anyway?' : '🥁 Reveal the winners'}</button>`
     : rev >= 0 ? html`<span className="hb-info">Award ${AWARDS.length - rev} of ${AWARDS.length}</span><button className="cta" onClick=${() => setGame(rev === 0 ? { reveal: -2 } : { reveal: rev - 1, revealAt: snow() })}>${rev === 0 ? 'Finish ✨' : 'Next award →'}</button><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`
     : html`<span className="hb-info">That’s a wrap 🎬</span><button className="ghost" onClick=${() => setGame({ reveal: null })}>Close</button>`; }
-  return html`<div className="hostbar" role="region" aria-label="Host controls"><span className="hb-tag">👑 Host</span>${main}
-    <span className="hb-sp"></span>
-    <button className="ghost sm" onClick=${invite}>${copied ? '✓ Copied' : '🔗 Invite link'}</button>
-    ${phase !== 'crime' && phase !== 'copy' && phase !== 'lobby' ? html`<button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button>` : null}
-    <button className="ghost sm" onClick=${() => ask('sd', stepDown)}>${sure === 'sd' ? 'Give up the host seat?' : 'Step down'}</button>
-    <button className="ghost sm danger" onClick=${() => ask('rg', resetGame)}>${sure === 'rg' ? 'Remove everyone & reset? Click again' : '⟲ Reset game'}</button></div>`;
+  return html`<div className="hostbar" role="region" aria-label="Host controls">
+    <span className="hb-tag">👑 Host</span><span className="hb-div" aria-hidden="true"></span>
+    <div className="hb-main">${main}</div>
+    <${HostMenu} invite=${invite} copied=${copied} sure=${sure} items=${[
+      phase !== 'crime' && phase !== 'copy' && phase !== 'lobby' ? { k: 'nr', label: '🔄 New round', ask: 'Start a new round? Click again', fn: () => { newRound(); clearReactions(); } } : null,
+      { k: 'sd', label: '🪑 Step down as host', ask: 'Give up the host seat? Click again', fn: stepDown },
+      { k: 'rg', label: '⟲ Reset game', ask: 'Remove everyone & reset? Click again', fn: resetGame, danger: true },
+    ].filter(Boolean)} ask=${ask}/></div>`;
 }
 
 function StatusBar({ ctx }) {
