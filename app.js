@@ -573,12 +573,26 @@ const hitC = (pin, c) => inR(pin.x, pin.y, c.r) || (c.r2 ? inR(pin.x, pin.y, c.r
 const zonesOf = c => (c.r2 ? [c.r, c.r2] : [c.r]);
 const pinsList = v => (v && typeof v === 'object' ? Object.keys(v).filter(k => /^p[0-5]$/.test(k)).sort().map(k => v[k]).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)) : []);
 // score one scene: { [pid]: { pts, found:[crimeIdx], first:[crimeIdx], wrong } }
+// counts how often a player leaves the game tab or window while `on` (blur + hidden within 800 ms count once)
+function useSwitches(on, onChange) {
+  const n = useRef(0), last = useRef(0), cb = useRef(onChange); cb.current = onChange;
+  useEffect(() => { if (!on) return;
+    const hit = () => { const t = Date.now(); if (t - last.current < 800) return; last.current = t; n.current += 1; cb.current && cb.current(n.current); };
+    const vis = () => { if (document.hidden) hit(); };
+    addEventListener('blur', hit); document.addEventListener('visibilitychange', vis);
+    return () => { removeEventListener('blur', hit); document.removeEventListener('visibilitychange', vis); }; }, [on]);
+  return n;
+}
+const AiTag = ({ why }) => html`<span className="aitag" title=${why}>🤖 AI ALERT</span>`;
+const secs = ms => { const v = Math.max(0, Math.round(ms / 1000)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
 function scoreScene(si, order, allPins) {
   const sc = SCENES[si], res = {};
   const firsts = sc.crimes.map((c, ci) => { let best = null; order.forEach(p => { pinsList(allPins[p.id]?.[si]).forEach(pin => { if (hitC(pin, c) && (!best || pin.t < best.t)) best = { id: p.id, t: pin.t }; }); }); return best && best.id; });
   order.forEach(p => { const pins = pinsList(allPins[p.id]?.[si]); const found = sc.crimes.map((c, ci) => pins.some(pin => hitC(pin, c)) ? ci : -1).filter(ci => ci >= 0);
     const wrong = pins.filter(pin => !sc.crimes.some(c => hitC(pin, c))).length; const first = found.filter(ci => firsts[ci] === p.id);
-    res[p.id] = { pts: Math.max(0, found.length * 100 + first.length * 50 - wrong * MISS), found, first, wrong }; });
+    const when = {}; sc.crimes.forEach((c, ci) => pins.forEach(pin => { if (hitC(pin, c) && (when[ci] == null || pin.t < when[ci])) when[ci] = pin.t; }));
+    const swv = allPins[p.id]?.[si]?.sw; const sw = Number.isFinite(swv) ? swv : 0;
+    res[p.id] = { pts: Math.max(0, found.length * 100 + first.length * 50 - wrong * MISS), found, first, wrong, when, sw }; });
   return { res, firsts };
 }
 
@@ -611,7 +625,9 @@ function Crime({ ctx }) {
   const searching = stage === 'search' && left > 0;
   const [mine, setMine] = useState([]);
   useEffect(() => { setMine([]); if (!dbRef.current) return; get(ref(dbRef.current, base + 'pins/' + uid + '/' + si)).then(s => setMine(pinsList(s.val()))).catch(() => {}); }, [si, uid]);
-  const save = list => safe(set(ref(dbRef.current, base + 'pins/' + uid + '/' + si), list.length ? Object.fromEntries(list.map((p, i) => ['p' + i, { x: +p.x.toFixed(4), y: +p.y.toFixed(4), t: p.t }])) : null));
+  const swRef = useRef(0);
+  const save = list => { const o = Object.fromEntries(list.map((p, i) => ['p' + i, { x: +p.x.toFixed(4), y: +p.y.toFixed(4), t: p.t }])); if (swRef.current) o.sw = swRef.current; safe(set(ref(dbRef.current, base + 'pins/' + uid + '/' + si), Object.keys(o).length ? o : null)); };
+  const sw = useSwitches(searching, n => { swRef.current = n; safe(set(ref(dbRef.current, base + 'pins/' + uid + '/' + si + '/sw'), n)); });
   const pick = (x, y) => { if (!searching) return; const hit = mine.findIndex(p => Math.hypot((p.x - x) * CW, (p.y - y) * CH) < 22);
     if (hit >= 0) { const n = mine.filter((_, i) => i !== hit); setMine(n); save(n); tone(400, .06, 'sine', .06); return; }
     if (mine.length >= MAX_PINS) { tone(200, .12, 'sawtooth', .05); toast('🔍 You’ve used all ' + MAX_PINS + ' pins. Tap a pin to move it.'); return; }
@@ -644,7 +660,7 @@ function Crime({ ctx }) {
     return html`<div className="crimeWrap">${head}<div className="board">
       <h2>Detective rankings after scene ${si + 1}</h2>
       ${rank.map((r, i) => html`<div key=${r.p.id} className=${'brow' + (r.p.id === uid ? ' me' : '')}><span className="bpos">${i + 1}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b>
-        <span className="kbd">+${r.gain.pts} this scene · ${r.gain.found.length}/5 found${r.gain.first.length ? ' · ⭐' + r.gain.first.length + ' first' : ''}${r.gain.wrong ? ' · ' + r.gain.wrong + ' misses' : ''}</span><span className="bpts">${r.s}</span></div>`)}
+        <span className="kbd">+${r.gain.pts} this scene · ${r.gain.found.length}/5 found${r.gain.first.length ? ' · ⭐' + r.gain.first.length + ' first' : ''}${r.gain.wrong ? ' · ' + r.gain.wrong + ' misses' : ''}${r.gain.sw ? ' · 👀 ' + r.gain.sw + ' tab switch' + (r.gain.sw === 1 ? '' : 'es') : ''}${r.gain.sw >= 2 ? html` <${AiTag} why="Left the game tab during the search"/>` : null}</span><span className="bpts">${r.s}</span></div>`)}
     </div></div>`;
   }
   return html`<div className="crimeWrap">${head}
@@ -662,7 +678,7 @@ function Crime({ ctx }) {
       ${stage === 'reveal' ? html`<div className="reports">
         <div className="lab" style=${{ color: 'var(--gold)' }}>Crime reports · ${rev} of ${sc.crimes.length}</div>
         ${sc.crimes.map((c, ci) => ci < rev ? html`<div key=${ci} className="report"><div className="rnum">${ci + 1}</div><div><b>${c.t}</b><p>${c.d}</p><span className="rp">${c.p}</span>
-            <div className="finders">${order.filter(p => scored.res[p.id].found.includes(ci)).map(p => html`<span key=${p.id} className="chip tiny" title=${p.name}><${Av} p=${p} i=${order.indexOf(p)}/>${p.name}${scored.firsts[ci] === p.id ? ' ⭐' : ''}</span>`)}${order.some(p => scored.res[p.id].found.includes(ci)) ? null : html`<span className="kbd">Nobody caught this one 😶</span>`}</div></div></div>`
+            <div className="finders">${order.filter(p => scored.res[p.id].found.includes(ci)).map(p => html`<span key=${p.id} className="chip tiny" title=${p.name}><${Av} p=${p} i=${order.indexOf(p)}/>${p.name}${scored.firsts[ci] === p.id ? ' ⭐' : ''}${(() => { const w = scored.res[p.id].when[ci], st = game.cStartAt || (game.cEndAt ? game.cEndAt - SEARCH_S * 1000 : null); if (w == null || !st) return null; const d = w - st; return html`<b className=${'tm' + (d < 3000 ? ' fast' : '')}>${d < 3000 ? '⚡' : '⏱'} ${secs(d)}</b>${d < 3000 ? html`<${AiTag} why="Found in under 3 seconds"/>` : null}`; })()}</span>`)}${order.some(p => scored.res[p.id].found.includes(ci)) ? null : html`<span className="kbd">Nobody caught this one 😶</span>`}</div></div></div>`
           : html`<div key=${ci} className="report locked"><div className="rnum">${ci + 1}</div><div><b>Sealed evidence</b><p>The host reveals this next.</p></div></div>`)}
         <${ReactBar} react=${react}/>
       </div>` : null}
@@ -736,7 +752,11 @@ function Copy({ ctx }) {
   const saved = ansOf(ans, uid, ri);
   const [draft, setDraft] = useState(null);
   const text = draft == null ? saved : draft;
-  const submit = (t = text) => { const v = String(t || '').replace(/\s+/g, ' ').trim().slice(0, COPY_MAX); if (!v || stage !== 'write') return; safe(set(ref(dbRef.current, base + 'answers/' + uid + '/' + ri), { text: v, t: snow() })); setDraft(v); };
+  const firstK = useRef(0), lastK = useRef(0), pasted = useRef(0);
+  const swC = useSwitches(writing, n => { if (saved) safe(update(ref(dbRef.current, base + 'answers/' + uid + '/' + ri), { sw: n })); });
+  const stats = () => ({ ty: firstK.current ? Math.round((lastK.current - firstK.current) / 1000) : 0, sw: swC.current, ps: pasted.current });
+  const typed = v => { const t = Date.now(); if (!firstK.current) firstK.current = t; lastK.current = t; setDraft(v); };
+  const submit = (t = text) => { const v = String(t || '').replace(/\s+/g, ' ').trim().slice(0, COPY_MAX); if (!v || stage !== 'write') return; safe(set(ref(dbRef.current, base + 'answers/' + uid + '/' + ri), { text: v, t: snow(), ...stats() })); setDraft(v); };
   // pencils down: auto-submit an unsent draft as the clock hits zero
   const prevLeft = useRef(left);
   useEffect(() => { const pl = prevLeft.current; prevLeft.current = left; if (stage !== 'write') return;
@@ -769,7 +789,7 @@ function Copy({ ctx }) {
   else if (stage === 'write') { mockText = text; mockBad = false;
     right = html`<div className="cpanel"><div className="lab">The original</div><div className="badquote sm">“${p.bad}”</div>
       <label className="lab" htmlFor="cin">Your rewrite</label>
-      <textarea id="cin" className="cin" maxLength=${COPY_MAX} disabled=${!writing} placeholder="Clear, kind, and tells people what to do next…" value=${text} onInput=${e => setDraft(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}></textarea>
+      <textarea id="cin" className="cin" maxLength=${COPY_MAX} disabled=${!writing} placeholder="Clear, kind, and tells people what to do next…" value=${text} onPaste=${() => { pasted.current += 1; }} onDrop=${() => { pasted.current += 1; }} onInput=${e => typed(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}></textarea>
       <div className="row" style=${{ justifyContent: 'space-between' }}><span className="kbd">${text.length}/${COPY_MAX}${saved ? (saved === text.trim() ? ' · ✓ Submitted' : ' · Not sent yet') : ''}</span>
         <button className="cta" disabled=${!writing || !text.trim() || saved === text.trim()} onClick=${() => submit()}>${saved ? 'Update ✍️' : 'Submit ✍️'}</button></div>
       <p className="kbd">${writing ? 'You can edit until time’s up. Your preview updates on the left.' : 'Pencils down! Voting starts in a moment.'}</p></div>`; }
@@ -784,7 +804,8 @@ function Copy({ ctx }) {
     right = html`<div className="cpanel"><div className="lab">The votes are in</div>
       <div className="cgrid one">${ranked.map(e => html`<div key=${e.id} className=${'ccard' + (sc[e.id].win ? ' win' : '')}>
           <span className="lt">${e.L} · <${Av} p=${e.p} i=${order.indexOf(e.p)}/> ${e.p.name}${sc[e.id].win ? ' · 👑 Crowd favourite' : ''}</span><span>${e.text}</span>
-          <span className="vc">🗳️ ${sc[e.id].votes} vote${sc[e.id].votes === 1 ? '' : 's'} · +${sc[e.id].pts}</span></div>`)}
+          <span className="vc">🗳️ ${sc[e.id].votes} vote${sc[e.id].votes === 1 ? '' : 's'} · +${sc[e.id].pts}</span>${(() => { const a = (ans[e.id] || {})[ri] || {}; const ty = Number.isFinite(a.ty) ? a.ty : null, sw = a.sw || 0, ps = a.ps || 0, fast = ty != null && e.text.length > 40 && e.text.length / Math.max(ty, 1) > 8; const why = [ps ? 'pasted' : '', fast ? 'typed impossibly fast' : '', sw >= 2 ? 'left the tab ' + sw + ' times' : ''].filter(Boolean).join(', ');
+            return html`<span className=${'st2' + (fast || ps ? ' warn' : '')}>${ty != null ? html`${fast ? '⚡' : '⌨️'} ${e.text.length} chars in ${ty} s` : null}${sw ? ' · 👀 ' + sw + ' tab switch' + (sw === 1 ? '' : 'es') : ''}${ps ? ' · 📋 pasted' : ''}</span>${why ? html`<${AiTag} why=${'Suspicious: ' + why}/>` : null}`; })()}</div>`)}
         ${entries.length ? null : html`<p className="kbd">Nobody wrote anything this round 😶</p>`}</div>
       <${EditorPick} p=${p}/>
       <div className="lab" style=${{ marginTop: 10 }}>Standings</div>
@@ -844,7 +865,7 @@ function CrimeHostBar({ ctx, ask, sure }) {
   const now = useNow(250);
   const si = game.cScene || 0, stage = game.cStage || 'intro', left = game.cEndAt ? Math.max(0, Math.ceil((game.cEndAt - now) / 1000)) : SEARCH_S;
   const rev = game.cReveal || 0, last = si >= SCENES.length - 1;
-  if (stage === 'intro') return html`<span className="hb-info">Scene ${si + 1}/${SCENES.length}</span><button className="cta red" onClick=${() => { chime(); setGame({ cStage: 'search', cEndAt: snow() + SEARCH_S * 1000 }); }}>🔍 Start the ${SEARCH_S}s search</button>`;
+  if (stage === 'intro') return html`<span className="hb-info">Scene ${si + 1}/${SCENES.length}</span><button className="cta red" onClick=${() => { chime(); setGame({ cStage: 'search', cStartAt: snow(), cEndAt: snow() + SEARCH_S * 1000 }); }}>🔍 Start the ${SEARCH_S}s search</button>`;
   if (stage === 'search') return html`<span className="hb-info big">${fmt(left)}</span><button className="ghost" disabled=${left === 0} onClick=${() => setGame({ cEndAt: game.cEndAt + 15000 })}>+15 s</button><button className="cta red" onClick=${() => ask('es', () => setGame({ cStage: 'reveal', cReveal: 0, cEndAt: Math.min(game.cEndAt, snow()) }))}>${sure === 'es' ? 'End the search now?' : 'End search & reveal →'}</button>`;
   if (stage === 'reveal') return html`<span className="hb-info">Crimes revealed: <b>${rev}/5</b></span>${rev < 5 ? html`<button className="cta" onClick=${() => setGame({ cReveal: rev + 1 })}>🚨 Reveal crime ${rev + 1}</button>` : html`<button className="cta red" onClick=${() => setGame({ cStage: 'board' })}>Show the scores →</button>`}`;
   if (stage === 'board') return last ? html`<button className="cta red" onClick=${() => setGame({ cStage: 'final' })}>🏆 Final results</button>` : html`<button className="cta red" onClick=${() => setGame({ cScene: si + 1, cStage: 'intro', cReveal: 0, cEndAt: null })}>Next crime scene →</button>`;

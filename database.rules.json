@@ -127,7 +127,7 @@
             "$scene": {
               ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('game').child('cStage').val() === 'search' && (root.child('rooms').child($room).child('game').child('cScene').val() + '') === $scene && now <= root.child('rooms').child($room).child('game').child('cEndAt').val() + 3000",
               "$k": {
-                ".validate": "($k === 'p0' || $k === 'p1' || $k === 'p2' || $k === 'p3' || $k === 'p4' || $k === 'p5') && newData.hasChildren(['x', 'y', 't'])",
+                ".validate": "($k === 'sw' && newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000) || (($k === 'p0' || $k === 'p1' || $k === 'p2' || $k === 'p3' || $k === 'p4' || $k === 'p5') && newData.hasChildren(['x', 'y', 't']))",
                 "x": {
                   ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
                 },
@@ -159,6 +159,15 @@
               },
               "$other": {
                 ".validate": false
+              },
+              "ty": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "sw": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "ps": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
               }
             }
           }
