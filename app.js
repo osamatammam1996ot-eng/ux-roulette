@@ -416,7 +416,7 @@ const SCENES = [
       ${T(664, 540, '🔒 Secure payment · 30-day returns', { fontSize: 13, color: '#059669', fontWeight: 600 })}`,
     crimes: [
       { r: [50, 425, 340, 28], t: 'Pre-ticked partner offers', st: 'Pre-ticked consent', s: 'A small grey box sharing you with partners is already ticked.', d: 'The opt-in is pre-checked and styled to fade into the background. Consent must be an active choice.', p: 'Dark pattern · privacy' },
-      { r: [656, 240, 304, 34], t: 'The subtotal is wrong', st: 'Wrong subtotal', s: '1,499 + 249 is 1,748, not 1,698.', d: 'The maths doesn’t add up. Wrong numbers on a payment screen destroy trust instantly.', p: 'Accuracy · trust' },
+      { r: [656, 240, 304, 122], t: 'The subtotal is wrong', st: 'Wrong subtotal', s: '1,499 + 249 is 1,748, not 1,698.', d: 'The maths doesn’t add up. Wrong numbers on a payment screen destroy trust instantly.', p: 'Accuracy · trust' },
       { r: [50, 494, 544, 66], t: '“Continue” charges the card', st: 'Vague pay button', s: '“Continue” actually takes the money.', d: 'The final payment button should say exactly what happens: “Pay 1,748 EGP”.', p: 'Clear labels · user control' },
       { r: [50, 300, 262, 76], t: 'Label and hint disagree', st: 'Format mismatch', s: 'Label says MM/YY, the field asks for MM/YYYY.', d: 'Contradictory format instructions guarantee input errors.', p: 'Consistency · error prevention' },
       { r: [636, 12, 344, 40], t: 'Breadcrumb shows the wrong step', st: 'Wrong step highlighted', s: 'You’re on Payment, but “Shipping” is highlighted.', d: 'Wayfinding says you’re somewhere you’re not, which makes people doubt where they are.', p: 'Visibility of system status' },
@@ -436,7 +436,7 @@ const SCENES = [
       ${BTN(346, 500, 308, 52, 'Done')}
       ${T(476, 566, 'Cancel', { fontSize: 13, color: '#6B7280' })}`)}`,
     crimes: [
-      { r: [340, 118, 320, 72], t: 'Who exactly is “Sara A.”?', st: 'Unclear recipient', s: 'Only “Sara A.” and 2 digits: easy to pay the wrong Sara.', d: 'Money transfers need the full name and enough account detail to be sure.', p: 'Error prevention · confirmation' },
+      { r: [340, 118, 320, 72], t: 'Who exactly is “Sara A.”?', st: 'Unclear recipient', s: 'Only “Sara A.”: easy to pay the wrong Sara.', d: 'Money transfers need the full name and enough account detail to be sure.', p: 'Error prevention · confirmation' },
       { r: [340, 284, 320, 28], t: 'Amount is bigger than the balance', st: 'No balance warning', s: '1,500 is more than the 1,200 available, and nothing warns you.', d: 'The app lets you continue into a failure it could have caught right away.', p: 'Error prevention · inline validation' },
       { r: [340, 370, 320, 56], t: 'Repeats monthly by default', st: 'Sneaky default', s: 'Frequency is already set to “Monthly”.', d: 'A one-off transfer quietly becomes recurring unless you notice.', p: 'Dark pattern · sneaky defaults' },
       { r: [340, 428, 180, 26], t: 'Fees hidden behind a link', st: 'Hidden fees', s: '“Fees: see terms” instead of the actual fee.', d: 'People need the exact fee before they commit money.', p: 'Transparency · hidden costs' },
@@ -447,7 +447,7 @@ const SCENES = [
       ${B(250, 20, 500, 596, { background: '#fff', borderRadius: 22, boxShadow: '0 10px 40px rgba(17,24,39,.1)' })}
       ${T(282, 40, 'Create your account', { fontSize: 26, fontWeight: 800, color: '#111827' })}
       ${B(282, 88, 436, 36, { background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, color: '#B91C1C', fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', padding: '0 12px' }, '⚠ There is 1 error in the form.')}
-      ${B(282, 136, 436, 44, { border: '1.5px solid #D1D5DB', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: '#111827' }, html`<span>🍎</span><span>Continue with Google</span>`)}
+      ${B(282, 136, 436, 44, { border: '1.5px solid #D1D5DB', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 15, fontWeight: 600, color: '#111827' }, html`<span style=${{ width: 22, height: 22, borderRadius: 11, background: '#1877F2', color: '#fff', fontWeight: 900, fontSize: 15, display: 'grid', placeItems: 'center', fontFamily: 'Arial, sans-serif' }}>f</span><span>Continue with Google</span>`)}
       ${T(492, 190, 'or', { fontSize: 12, color: '#9CA3AF' })}
       ${LBL(282, 210, 'Full name')}${IN(282, 230, 436, 'Mona Adel')}
       ${LBL(282, 286, 'Phone')}${IN(282, 306, 436, '+1 (___) ___-____', { color: '#6B7280' })}
@@ -457,7 +457,7 @@ const SCENES = [
       ${BTN(282, 546, 436, 46, 'Create account')}`,
     crimes: [
       { r: [276, 82, 448, 48], t: 'Error with no location', st: 'Where’s the error?', s: '“1 error in the form”, but no field is marked.', d: 'Error summaries must link to the field and the field must show what’s wrong.', p: 'Help users recognise and recover from errors' },
-      { r: [276, 130, 448, 56], t: 'Wrong logo on the button', st: 'Icon mismatch', s: 'An Apple logo on “Continue with Google”.', d: 'Brand icons are recognised before text. A mismatch makes people hesitate or pick the wrong one.', p: 'Consistency · recognition' },
+      { r: [276, 130, 448, 56], t: 'Wrong logo on the button', st: 'Icon mismatch', s: 'A Facebook logo on “Continue with Google”.', d: 'Brand icons are recognised before text. A mismatch makes people hesitate or pick the wrong one.', p: 'Consistency · recognition' },
       { r: [276, 280, 448, 76], t: 'US phone format for everyone', st: 'Wrong phone format', s: 'A fixed +1 US mask for users in Egypt.', d: 'Forcing a foreign format blocks valid local numbers.', p: 'Localisation · flexibility' },
       { r: [276, 356, 448, 76], t: 'Optional but required', st: 'Contradiction', s: '“Company (optional) *”: optional or required?', d: 'The label contradicts itself, so people don’t know whether they can skip it.', p: 'Clear language · consistency' },
       { r: [276, 432, 448, 104], t: 'A 4-character “strong” password', st: 'Lying strength meter', s: '“••••” is rated as a strong password.', d: 'Feedback that’s wrong is worse than none: it teaches unsafe behaviour.', p: 'Accurate feedback · security' },
@@ -488,7 +488,7 @@ const SCENES = [
       ${[['👤', 'Profile'], ['🔔', 'Notifications'], ['🔒', 'Privacy'], ['💳', 'Billing']].map(([ic, l], i) => B(16, 84 + i * 48, 188, 40, { borderRadius: 10, display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', color: i === 0 ? '#fff' : '#9CA3AF', background: i === 0 ? '#374151' : 'transparent', fontSize: 15, fontWeight: 600 }, html`<span>${ic}</span><span>${l}</span>`))}
       ${T(260, 32, 'Settings', { fontSize: 28, fontWeight: 800, color: '#111827' })}
       ${[['Email notifications', html`<span style=${{ display: 'flex', alignItems: 'center', gap: 10 }}><span style=${{ color: '#6B7280' }}>Off</span><span style=${{ width: 44, height: 26, borderRadius: 13, background: '#22C55E', position: 'relative', display: 'inline-block' }}><i style=${{ position: 'absolute', right: 3, top: 3, width: 20, height: 20, borderRadius: 10, background: '#fff' }}></i></span></span>`],
-         ['Language', '🇺🇸  العربية (Arabic) ▾'], ['Time zone', '(GMT+2) Cairo ▾'], ['Last login', 'Today, 3:00 PM PST']].map(([l, v], i) => B(254, 100 + i * 62, 712, 50, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 15, color: '#111827' }, html`<span style=${{ fontWeight: 600 }}>${l}</span><span>${v}</span>`))}
+         ['Language', html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><i style=${{ width: 22, height: 14, borderRadius: 2, display: 'inline-block', background: 'linear-gradient(#3C3B6E 0 0) 0 0/9px 8px no-repeat, repeating-linear-gradient(#B22234 0 2px, #fff 2px 4px)', boxShadow: '0 0 0 1px #E5E7EB' }}></i>العربية (Arabic) ▾</span>`], ['Time zone', '(GMT+2) Cairo ▾'], ['Last login', 'Today, 3:00 PM PST']].map(([l, v], i) => B(254, 100 + i * 62, 712, 50, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', fontSize: 15, color: '#111827' }, html`<span style=${{ fontWeight: 600 }}>${l}</span><span>${v}</span>`))}
       ${B(254, 360, 712, 90, { background: '#fff', border: '1px solid #E5E7EB', borderRadius: 14 })}
       ${T(280, 374, 'Account', { fontSize: 13, fontWeight: 700, color: '#6B7280' })}
       ${T(280, 404, 'Log out of all devices', { fontSize: 14, color: '#4B5563', textDecoration: 'underline' })}${T(480, 404, 'Delete account', { fontSize: 14, color: '#4B5563', textDecoration: 'underline' })}
