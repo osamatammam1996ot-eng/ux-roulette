@@ -684,12 +684,12 @@ function FinalBoard({ rank, order, react, tape = '🕵️ CASE CLOSED', label = 
 // ---------- Microcopy Showdown ----------
 const WRITE_S = 60, COPY_MAX = 140;
 const PROMPTS = [
-  { k: 'Error message', brand: '🔐', app: 'NileBank · Sign in', ui: 'dialog', ctx: 'Mona typed the wrong password. She has 2 tries left before her account locks for 24 hours.', bad: 'ERROR 401: Invalid credentials. Authentication failed.' },
-  { k: 'Payment declined', brand: '💳', app: 'Talabite · Checkout', ui: 'banner', ctx: 'The bank declined the card because there isn’t enough balance. The order is still in the cart.', bad: 'Transaction declined. Code 05: Do not honor.' },
-  { k: 'Delete confirmation', brand: '🗑️', app: 'Notely', ui: 'confirm', ctx: 'The user tapped Delete on a folder with 34 notes. It can be restored from Trash for 30 days.', bad: 'Are you sure? This action may have consequences.' },
-  { k: 'Empty state', brand: '📭', app: 'FitLog · My workouts', ui: 'empty', ctx: 'First time opening “My workouts” in a fitness app. Nothing is logged yet.', bad: 'No data found.' },
-  { k: 'Push notification', brand: '🔔', app: 'ShoeBox', ui: 'push', ctx: 'The user left running shoes in the cart yesterday. Be friendly, not pushy.', bad: 'YOU LEFT ITEMS IN YOUR CART!!! Complete your purchase NOW before it’s too late!!!' },
-  { k: '404 page', brand: '🧭', app: 'TripNest', ui: 'p404', ctx: 'A link to an old summer travel deal is broken. Help people find a new trip.', bad: '404 Not Found. The requested URL was not found on this server.' },
+  { k: 'Error message', brand: '🔐', app: 'NileBank · Sign in', ui: 'dialog', ctx: 'Mona typed the wrong password. She has 2 tries left before her account locks for 24 hours.', bad: 'ERROR 401: Invalid credentials. Authentication failed.'', best: 'That password doesn’t match. You have 2 more tries before your account locks for 24 hours. Forgot it? Reset your password.', why: 'Plain words, warns before the lock happens, offers a way out, and never blames the user.' },
+  { k: 'Payment declined', brand: '💳', app: 'Talabite · Checkout', ui: 'banner', ctx: 'The bank declined the card because there isn’t enough balance. The order is still in the cart.', bad: 'Transaction declined. Code 05: Do not honor.'', best: 'Your bank declined this card. Try another card or pay cash on delivery. Your order is saved.', why: 'Says who declined it, gives next steps, and reassures that nothing is lost, without shouting “insufficient funds”.' },
+  { k: 'Delete confirmation', brand: '🗑️', app: 'Notely', ui: 'confirm', ctx: 'The user tapped Delete on the “Recipes” folder, which has 34 notes. It can be restored from Trash for 30 days.', bad: 'Are you sure? This action may have consequences.'', best: 'Delete “Recipes” and its 34 notes? You can restore them from Trash for 30 days.', why: 'Names exactly what gets deleted and how much, and says whether it can be undone.' },
+  { k: 'Empty state', brand: '📭', app: 'FitLog · My workouts', ui: 'empty', ctx: 'First time opening “My workouts” in a fitness app. Nothing is logged yet.', bad: 'No data found.'', best: 'No workouts yet. Log your first one and we’ll track your progress from here.', why: 'An empty screen is an invitation, not an error: show the value and point to the next action.' },
+  { k: 'Push notification', brand: '🔔', app: 'ShoeBox', ui: 'push', ctx: 'The user left running shoes in the cart yesterday. Be friendly, not pushy.', bad: 'YOU LEFT ITEMS IN YOUR CART!!! Complete your purchase NOW before it’s too late!!!'', best: 'Still thinking about those running shoes? They’re waiting in your cart whenever you’re ready. 👟', why: 'No shouting, no fake urgency. It names the real item and leaves the decision to the user.' },
+  { k: '404 page', brand: '🧭', app: 'TripNest', ui: 'p404', ctx: 'A link to an old summer travel deal is broken. Help people find a new trip.', bad: '404 Not Found. The requested URL was not found on this server.'', best: 'This summer deal has sailed. ⛵ Search for your next trip or see today’s deals.', why: 'Human words for what happened, the brand’s tone, and a clear way back on track.' },
 ];
 const hashS = s => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
 const LETTERS = 'ABCDEFGHIJKLMNOP';
@@ -786,6 +786,7 @@ function Copy({ ctx }) {
           <span className="lt">${e.L} · <${Av} p=${e.p} i=${order.indexOf(e.p)}/> ${e.p.name}${sc[e.id].win ? ' · 👑 Crowd favourite' : ''}</span><span>${e.text}</span>
           <span className="vc">🗳️ ${sc[e.id].votes} vote${sc[e.id].votes === 1 ? '' : 's'} · +${sc[e.id].pts}</span></div>`)}
         ${entries.length ? null : html`<p className="kbd">Nobody wrote anything this round 😶</p>`}</div>
+      <${EditorPick} p=${p}/>
       <div className="lab" style=${{ marginTop: 10 }}>Standings</div>
       <div className="mini-board">${rank.map((r, i) => html`<div key=${r.p.id} className=${'mrow' + (r.p.id === uid ? ' me' : '')}><span>${i + 1}</span><${Av} p=${r.p} i=${order.indexOf(r.p)}/><b>${r.p.name}</b><span className="bpts">${r.s}</span></div>`)}</div>
       <${ReactBar} react=${react}/></div>`; }
@@ -793,6 +794,17 @@ function Copy({ ctx }) {
       ${stage === 'reveal' && mockBad ? null : stage === 'reveal' ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 10 }}>👑 The winning copy, live in the screen.</p>` : stage === 'intro' ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 10 }}>What users see today 😬</p>` : null}</div>${right}</div></div>`;
 }
 
+function EditorPick({ p }) {
+  return html`<div className="epick"><span className="lt">📝 Editor’s pick · for reference</span><span className="eq">${p.best}</span><span className="ew">Why it works: ${p.why}</span></div>`;
+}
+function CopyCard({ n }) {
+  const ri = Math.min(Math.max(0, n - 1), PROMPTS.length - 1), p = PROMPTS[ri];
+  return html`<div className="card">
+    <div className="cardHead"><span className="tape sm">MICROCOPY SHOWDOWN · ${ri + 1} / ${PROMPTS.length}</span><h1>${p.brand} <span>${p.k}</span></h1><p className="sub">${p.ctx}</p></div>
+    <div className="copyBody"><div><${CopyMock} p=${p} text=${p.best}/></div>
+      <div className="cpanel"><div className="lab">Before</div><div className="badquote">“${p.bad}”</div><div className="lab">After</div><${EditorPick} p=${p}/>
+        <div className="row">${PROMPTS.map((x, i) => html`<a key=${i} className=${'chip' + (i === ri ? ' on' : '')} href=${'#copy-' + (i + 1)}>${x.brand} ${i + 1}</a>`)}</div></div></div></div>`;
+}
 function CopyHostBar({ ctx, ask, sure }) {
   const { game, setGame, order, clearCopy } = ctx;
   const now = useNow(250);
@@ -1110,8 +1122,9 @@ function SceneCard({ n }) {
 function Root() {
   const [h, setH] = useState(location.hash);
   useEffect(() => { const f = () => setH(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  const m = /^#scene-(\d)$/.exec(h), c = /^#card-(\d)$/.exec(h), d = /^#dark-(\d)$/.exec(h);
-  useEffect(() => { if (c || m || d) document.body.classList.add('crime'); }, [h]);
+  const m = /^#scene-(\d)$/.exec(h), c = /^#card-(\d)$/.exec(h), d = /^#dark-(\d)$/.exec(h), cp = /^#copy-(\d)$/.exec(h);
+  useEffect(() => { document.body.classList.toggle('crime', !!(c || m || d)); document.body.classList.toggle('copy', !!cp); }, [h]);
+  if (cp) return html`<${CopyCard} n=${+cp[1]}/>`;
   if (d) return html`<main style=${{ padding: 24 }}><div style=${{ maxWidth: 1100, margin: '0 auto', width: '100%' }}><${Stage} si=${Math.min(Math.max(0, +d[1] - 1), SCENES.length - 1)} torch=${true}/></div></main>`;
   return c ? html`<${SceneCard} n=${+c[1]}/>` : m ? html`<${ScenePreview} n=${+m[1]}/>` : html`<${App}/>`;
 }
