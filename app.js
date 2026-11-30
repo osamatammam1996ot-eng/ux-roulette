@@ -511,7 +511,7 @@ const SCENES = [
       { r: [270, 452, 700, 76], t: 'Permanent… or 30 days?', st: 'Contradictory warning', s: '“Can’t be undone”, then “restore within 30 days”.', d: 'Before a destructive action, the warning must be clear and true.', p: 'Error prevention · destructive actions' },
       { r: [694, 546, 290, 64], t: 'Saved and Save at the same time', st: 'Contradictory status', s: '“All changes saved”, yet Save is still active.', d: 'Is there something unsaved or not? The status and the button disagree.', p: 'Visibility of system status' },
     ] },
-  { title: 'SkyHop flight search', brand: '✈️', kind: 'Website · ☠️ BOSS LEVEL',
+  { title: 'SkyHop flight search', brand: '✈️', kind: 'Website · ☠️ BOSS LEVEL', boss: true,
     draw: () => {
       const rows = [['#0EA5E9', 'Nile Air', 'NP 211', '06:15', '07:35', '1h 20m', 'Nonstop', '1,850'], ['#DC2626', 'EgyptAir', 'MS 095', '08:40', '10:05', '1h 25m', 'Nonstop', '2,100'], ['#F59E0B', 'AirCairo', 'SM 340', '11:10', '12:30', '1h 20m', 'Nonstop', '1,790'], ['#0EA5E9', 'Nile Air', 'NP 217', '14:05', '16:50', '1h 45m', '1 stop · HRG', '1,690'], ['#DC2626', 'EgyptAir', 'MS 099', '19:30', '20:50', '1h 20m', 'Nonstop', '2,350']];
       const g = { fontSize: 11, color: '#6B7280' };
@@ -566,13 +566,15 @@ function scoreScene(si, order, allPins) {
   return { res, firsts };
 }
 
-function Stage({ si, onPick, children }) {
-  const box = useRef(null); const [w, setW] = useState(900);
+function Stage({ si, onPick, torch, children }) {
+  const box = useRef(null), dark = useRef(null); const [w, setW] = useState(900);
+  const aim = e => { if (!dark.current || !box.current) return; const r = box.current.getBoundingClientRect(); dark.current.style.setProperty('--tx', (e.clientX - r.left) + 'px'); dark.current.style.setProperty('--ty', (e.clientY - r.top) + 'px'); };
+  const lose = () => { if (dark.current) { dark.current.style.setProperty('--tx', '-999px'); dark.current.style.setProperty('--ty', '-999px'); } };
   useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); return () => ro.disconnect(); }, []);
   const k = w / CW;
   const click = e => { if (!onPick) return; const r = box.current.getBoundingClientRect(); onPick((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
-  return html`<div className=${'scene' + (onPick ? ' hunting' : '')} ref=${box} onClick=${click} style=${{ height: CH * k }}>
-    <div className="sceneInner" style=${{ transform: `scale(${k})` }}>${SCENES[si].draw()}</div>${children}</div>`;
+  return html`<div className=${'scene' + (onPick ? ' hunting' : '')} ref=${box} onClick=${click} onPointerMove=${torch ? aim : null} onPointerDown=${torch ? aim : null} onPointerLeave=${torch ? lose : null} style=${{ height: CH * k }}>
+    <div className="sceneInner" style=${{ transform: `scale(${k})` }}>${SCENES[si].draw()}</div>${torch ? html`<div className="torch" ref=${dark} style=${{ '--tr': Math.round(w * .1) + 'px' }}></div>` : null}${children}</div>`;
 }
 const pct = (v, of) => (v / of * 100) + '%';
 
@@ -632,14 +634,14 @@ function Crime({ ctx }) {
   return html`<div className="crimeWrap">${head}
     <div className=${'crimeBody' + (stage === 'reveal' ? ' withList' : '')}>
       <div className="sceneBox">
-        <${Stage} si=${si} onPick=${searching ? pick : null}>
-          ${stage === 'intro' ? html`<div className="sceneCover"><div className="tape">🚨 CRIME SCENE · DO NOT CROSS 🚨</div><p>${isOwner ? 'Start the search from the host bar when everyone is ready.' : 'Get ready! The host will start the search.'}</p><p className="kbd">You’ll have ${SEARCH_S} seconds and ${MAX_PINS} pins. Some things that look odd are fine. Wrong pins cost 20 points.</p></div>` : null}
+        <${Stage} si=${si} onPick=${searching ? pick : null} torch=${searching && !!sc.boss}>
+          ${stage === 'intro' ? html`<div className="sceneCover"><div className="tape">🚨 CRIME SCENE · DO NOT CROSS 🚨</div><p>${isOwner ? 'Start the search from the host bar when everyone is ready.' : 'Get ready! The host will start the search.'}</p><p className="kbd">You’ll have ${SEARCH_S} seconds and ${MAX_PINS} pins. Some things that look odd are fine. Wrong pins cost 20 points.</p>${sc.boss ? html`<p className="kbd" style=${{ color: '#FACC15' }}>🔦 Lights out! In this scene you only get a flashlight. Move it around to search.</p>` : null}<p className="kbd">🕶️ Everyone’s cursor is hidden while you search.</p></div>` : null}
           ${stage === 'search' && left === 0 ? html`<div className="sceneCover light"><div className="tape">⏱️ TIME’S UP</div></div>` : null}
           ${stage === 'reveal' ? sc.crimes.slice(0, rev).map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${'h' + ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`)) : null}
           ${stage === 'reveal' ? order.flatMap(p => pinsList(allPins[p.id]?.[si]).map((pin, k) => html`<i key=${p.id + k} className="pin other" title=${p.name} style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1), background: color(p.id) }}></i>`)) : null}
           ${stage === 'search' ? mine.map((pin, k) => html`<span key=${'m' + k} className="pin mine" style=${{ left: pct(pin.x, 1), top: pct(pin.y, 1) }}><b>${k + 1}</b></span>`) : null}
         <//>
-        ${stage === 'search' && searching ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 8 }}>Tap a UX crime to drop a pin. Tap your pin again to remove it. Other players can’t see your pins.</p>` : null}
+        ${stage === 'search' && searching ? html`<p className="kbd" style=${{ textAlign: 'center', marginTop: 8 }}>Tap a UX crime to drop a pin. Tap your pin again to remove it. Other players can’t see your pins or your cursor.</p>` : null}
       </div>
       ${stage === 'reveal' ? html`<div className="reports">
         <div className="lab" style=${{ color: 'var(--gold)' }}>Crime reports · ${rev} of ${sc.crimes.length}</div>
@@ -862,14 +864,21 @@ function App() {
   const stepDown = () => { setGame({ admin: null }); toast('You stepped down. Anyone with the host code can take the seat.'); };
   const newRound = () => setGame({ round: round + 1, phase: 'play', endAt: null, paused: null, sharer: 0, reveal: null });
 
-  // broadcast my cursor
+  // theme + cursor privacy
+  const crimeLook = phase === 'crime' || (mode === 'crime' && (phase === 'lobby' || !me));
+  const quiet = phase === 'crime' && game.cStage === 'search';
+  const quietRef = useRef(quiet); quietRef.current = quiet;
+  useEffect(() => { document.body.classList.toggle('crime', !!crimeLook); document.body.classList.toggle('hunt', !!quiet); }, [crimeLook, quiet]);
+  useEffect(() => { if (quiet && dbRef.current && me) remove(ref(dbRef.current, base + 'cursors/' + uid)).catch(() => {}); }, [quiet]);
+
+  // broadcast my cursor (never while players are searching a crime scene)
   const joined = !!me;
   useEffect(() => {
     if (!joined || !dbRef.current) return;
     const cref = ref(dbRef.current, base + 'cursors/' + uid);
     let last = 0, pend = null, timer = null;
-    const send = () => { timer = null; last = Date.now(); if (pend) { set(cref, pend).catch(() => {}); pend = null; } };
-    const mv = e => { const sc = document.querySelector('.scene'); const r = sc && sc.getBoundingClientRect(); const inS = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    const send = () => { timer = null; last = Date.now(); if (pend && !quietRef.current) { set(cref, pend).catch(() => {}); pend = null; } };
+    const mv = e => { if (quietRef.current) { pend = null; return; } const sc = document.querySelector('.scene'); const r = sc && sc.getBoundingClientRect(); const inS = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
       pend = inS ? { x: +((e.clientX - r.left) / r.width).toFixed(4), y: +((e.clientY - r.top) / r.height).toFixed(4), s: true, t: snow() } : { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), t: snow() }; if (!timer) timer = setTimeout(send, Math.max(0, 70 - (Date.now() - last))); };
     const out = () => { remove(cref).catch(() => {}); };
     addEventListener('pointermove', mv); document.addEventListener('mouseleave', out);
@@ -908,7 +917,7 @@ function App() {
   else body = phase === 'crime' ? html`<${Crime} key=${'cr' + (game.cScene || 0)} ctx=${ctx}/>` : phase === 'play' ? html`<${Spin} key=${'spin' + round} ctx=${ctx}/>` : phase === 'sketch' ? html`<${Sketch} ctx=${ctx}/>` : phase === 'share' ? html`<${Share} ctx=${ctx}/>` : html`<${Awards} key=${'aw' + round} ctx=${ctx}/>`;
 
   return html`<${React.Fragment}>
-    <header><div className="logo"><i></i>UX ROULETTE</div>
+    <header><div className="logo">${crimeLook ? html`<b>🔍</b>UX CRIME UNIT` : html`<i></i>UX ROULETTE`}</div>
       ${me ? (phase === 'crime' ? html`<${CrimeStepper} game=${game}/>` : html`<${Stepper} phase=${phase} isOwner=${isOwner} go=${go}/>`) : null}
       ${hostErr ? html`<span className="chip" style=${{ background: '#E11D48', color: '#fff' }}>Host code didn’t match</span>` : null}
       ${!me && host ? html`<span className="kbd">👑 Host: ${host.name}</span>` : null}
@@ -917,7 +926,7 @@ function App() {
     <main className=${me ? 'withbar' : ''}>${body}</main>
     ${me && isOwner ? html`<${HostBar} ctx=${ctx}/>` : me ? html`<${StatusBar} ctx=${ctx}/>` : null}
     <${Floaters} items=${floats}/>
-    ${me ? html`<${Cursors} cursors=${cursors} order=${order} uid=${uid} online=${online}/>` : null}
+    ${me && !quiet ? html`<${Cursors} cursors=${cursors} order=${order} uid=${uid} online=${online}/>` : null}
     ${me ? html`<${MyCursor} name=${me.name} color=${AV[order.indexOf(me) % AV.length]}/>` : null}
     <${Toasts}/>
   </${React.Fragment}>`;
@@ -925,7 +934,7 @@ function App() {
 
 function ScenePreview({ n }) {
   const si = Math.min(Math.max(0, n - 1), SCENES.length - 1), sc = SCENES[si];
-  return html`<${React.Fragment}><header><div className="logo"><i></i>UX ROULETTE</div><span className="kbd">Answer key preview · not connected to the game</span></header>
+  return html`<${React.Fragment}><header><div className="logo"><b>🔍</b>UX CRIME UNIT</div><span className="kbd">Answer key preview · not connected to the game</span></header>
     <main><div className="crimeWrap"><div className="crimeHead"><div><div className="tape sm">CRIME SCENE ${si + 1} / ${SCENES.length}</div><h1>${sc.brand} <span>${sc.title}</span></h1></div>
       <div className="row">${SCENES.map((x, i) => html`<a key=${i} className=${'chip' + (i === si ? ' on' : '')} href=${'#scene-' + (i + 1)}>${x.brand} ${i + 1}</a>`)}</div></div>
       <div className="crimeBody withList"><div className="sceneBox"><${Stage} si=${si}>${sc.crimes.map((c, ci) => zonesOf(c).map((z, zi) => html`<div key=${ci + '-' + zi} className="hot" style=${{ left: pct(z[0], CW), top: pct(z[1], CH), width: pct(z[2], CW), height: pct(z[3], CH) }}><span>${ci + 1}</span></div>`))}<//></div>
@@ -942,7 +951,9 @@ function SceneCard({ n }) {
 function Root() {
   const [h, setH] = useState(location.hash);
   useEffect(() => { const f = () => setH(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  const m = /^#scene-(\d)$/.exec(h), c = /^#card-(\d)$/.exec(h);
+  const m = /^#scene-(\d)$/.exec(h), c = /^#card-(\d)$/.exec(h), d = /^#dark-(\d)$/.exec(h);
+  useEffect(() => { if (c || m || d) document.body.classList.add('crime'); }, [h]);
+  if (d) return html`<main style=${{ padding: 24 }}><div style=${{ maxWidth: 1100, margin: '0 auto', width: '100%' }}><${Stage} si=${Math.min(Math.max(0, +d[1] - 1), SCENES.length - 1)} torch=${true}/></div></main>`;
   return c ? html`<${SceneCard} n=${+c[1]}/>` : m ? html`<${ScenePreview} n=${+m[1]}/>` : html`<${App}/>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${Root}/>`);

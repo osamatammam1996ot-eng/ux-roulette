@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UX Roulette</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Special+Elite&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion: a prime-time TV game show
    IDEA the studio set of a wheel-spinning quiz show
@@ -331,14 +331,50 @@ main.withbar{padding-bottom:110px}
 @media(max-width:900px){.spinGrid,.stage{grid-template-columns:minmax(0,1fr)}.steps{margin-inline:0;order:3;width:100%;justify-content:center}.beam{display:none}}
 @media(max-width:600px){.res{grid-template-columns:56px minmax(0,1fr)}.res .tools{grid-column:1/-1}.emo{width:56px;height:56px;font-size:30px}.steps button{padding:8px 12px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- CRIME THEME: a detective's office at night (Spot the UX Crime) ---------- */
+.siren{display:none;position:absolute;top:0;bottom:0;width:34vw;pointer-events:none;opacity:0;transition:opacity .6s}
+.siren.red{left:0;background:radial-gradient(55% 60% at 0% 50%,rgba(239,68,68,.6),transparent 70%)}
+.siren.blue{right:0;background:radial-gradient(55% 60% at 100% 50%,rgba(59,130,246,.6),transparent 70%)}
+body.crime{--bg:#070B14;--ink:#EEF2F7;--mute:#A3B3C9;--panel:rgba(170,190,225,.07);--line:rgba(170,190,225,.17);--gold:#FACC15}
+body.crime #space{background:radial-gradient(55% 40% at 50% -5%,rgba(250,204,21,.13),transparent 70%),radial-gradient(90% 80% at 50% 45%,#121B2E,var(--bg) 78%)}
+body.crime #space::before{background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 4px);mask:none;-webkit-mask:none}
+body.crime #space::after,body.crime .beam{display:none}
+body.crime .siren{display:block;opacity:.1}
+body.crime.hunt .siren.red{animation:siren 2.4s ease-in-out infinite}
+body.crime.hunt .siren.blue{animation:siren 2.4s ease-in-out infinite -1.2s}
+@keyframes siren{0%,100%{opacity:.06}50%{opacity:.32}}
+body.crime .logo{color:#FACC15;text-shadow:0 0 14px rgba(250,204,21,.35)}
+.logo b{font-size:24px;line-height:1}
+body.crime .steps button[aria-current=true],body.crime .stp.now .dot,body.crime .cta.red,body.crime .yourturn,body.crime .onair{background:#FACC15;color:#111;box-shadow:0 0 0 4px rgba(250,204,21,.18),0 6px 24px rgba(250,204,21,.3)}
+body.crime .seg.done,body.crime .bar i{background:#FACC15}
+body.crime h1 span,body.crime .winner{background:linear-gradient(90deg,#FEF3C7,#FACC15)}
+body.crime .hostbar,body.crime .statusbar{background:rgba(8,12,22,.94);border-color:rgba(250,204,21,.45)}
+body.crime .hb-tag{background:rgba(250,204,21,.14)}
+body.crime .kbd,body.crime .sub,body.crime .lab,body.crime .rp,body.crime .hb-info,body.crime .crimeClock .big,body.crime .hb-info.big{font-family:'Special Elite','Courier New',monospace}
+body.crime .crimeClock .big.hot{color:#F87171}
+body.crime .sceneCover{background:rgba(5,8,16,.86)}
+body.crime .sceneCover.light{background:rgba(5,8,16,.4)}
+body.crime .scene{outline-color:rgba(250,204,21,.55)}
+body.crime .scene.hunting{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cline x1='21' y1='21' x2='31' y2='31' stroke='%23111' stroke-width='6' stroke-linecap='round'/%3E%3Cline x1='21' y1='21' x2='31' y2='31' stroke='%23FACC15' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='13' r='10' fill='rgba(255,255,255,.18)' stroke='%23111' stroke-width='4'/%3E%3Ccircle cx='13' cy='13' r='10' fill='none' stroke='%23FACC15' stroke-width='2'/%3E%3Ccircle cx='13' cy='13' r='1.5' fill='%23E11D48'/%3E%3C/svg%3E") 13 13,crosshair}
+body.crime .report{background:linear-gradient(#EADFC6,#DDCCA8);color:#2A2016;border:0;border-radius:4px 16px 16px 16px;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+body.crime .report p,body.crime .report .kbd,body.crime .report .rp{color:#5B4A34}
+body.crime .report .chip{background:rgba(42,32,22,.1);color:#2A2016;border-color:rgba(42,32,22,.2)}
+body.crime .report.locked{background:#2A2F3B;color:#C9D2DF;box-shadow:none}
+body.crime .report.locked p{color:#8D99AB}
+body.crime .brow{background:rgba(16,23,38,.92);border-left:4px solid #FACC15}
+body.crime .final>.tape{background:none;color:#EF4444;border:5px solid #EF4444;box-shadow:none;font-size:clamp(26px,3vw,38px);padding:4px 22px;border-radius:8px;transform:rotate(-7deg);animation:stamp .55s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes stamp{from{transform:rotate(-7deg) scale(2.6);opacity:0}to{transform:rotate(-7deg) scale(1);opacity:1}}
+.torch{position:absolute;inset:0;pointer-events:none;--tx:-999px;--ty:-999px;background:radial-gradient(circle var(--tr,90px) at var(--tx) var(--ty),transparent 0,transparent 62%,rgba(2,4,9,.985) 100%)}
+@media(prefers-reduced-motion:reduce){body.crime.hunt .siren{animation:none;opacity:.18}body.crime .final>.tape{animation:none}}
 </style>
 </head>
 <body>
-<div id="space"><div class="beam l"></div><div class="beam r"></div></div>
+<div id="space"><div class="beam l"></div><div class="beam r"></div><div class="siren red"></div><div class="siren blue"></div></div>
 <div id="root"></div>
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>
