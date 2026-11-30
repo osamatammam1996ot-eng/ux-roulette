@@ -511,6 +511,46 @@ const SCENES = [
       { r: [270, 452, 700, 76], t: 'Permanent… or 30 days?', st: 'Contradictory warning', s: '“Can’t be undone”, then “restore within 30 days”.', d: 'Before a destructive action, the warning must be clear and true.', p: 'Error prevention · destructive actions' },
       { r: [694, 546, 290, 64], t: 'Saved and Save at the same time', st: 'Contradictory status', s: '“All changes saved”, yet Save is still active.', d: 'Is there something unsaved or not? The status and the button disagree.', p: 'Visibility of system status' },
     ] },
+  { title: 'SkyHop flight search', brand: '✈️', kind: 'Website · ☠️ BOSS LEVEL',
+    draw: () => {
+      const rows = [['#0EA5E9', 'Nile Air', 'NP 211', '06:15', '07:35', '1h 20m', 'Nonstop', '1,850'], ['#DC2626', 'EgyptAir', 'MS 095', '08:40', '10:05', '1h 25m', 'Nonstop', '2,100'], ['#F59E0B', 'AirCairo', 'SM 340', '11:10', '12:30', '1h 20m', 'Nonstop', '1,790'], ['#0EA5E9', 'Nile Air', 'NP 217', '14:05', '16:50', '1h 45m', '1 stop · HRG', '1,690'], ['#DC2626', 'EgyptAir', 'MS 099', '19:30', '20:50', '1h 20m', 'Nonstop', '2,350']];
+      const g = { fontSize: 11, color: '#6B7280' };
+      return html`${B(0, 0, CW, CH, { background: '#F1F5F9' })}
+      ${B(0, 0, CW, 60, { background: '#fff', borderBottom: '1px solid #E2E8F0' })}${T(24, 16, '✈ SkyHop', { fontSize: 22, fontWeight: 800, color: '#0F172A' })}
+      ${T(200, 21, 'Cairo (CAI)  →  Aswan (ASW)   ·   Fri, 12 Dec   ·   1 adult, Economy', { fontSize: 14, color: '#475569', fontWeight: 600 })}${T(880, 21, 'EGP ▾   👤', { fontSize: 14, color: '#475569' })}
+      ${B(20, 76, 222, 530, { background: '#fff', borderRadius: 14, border: '1px solid #E2E8F0' })}
+      ${T(38, 90, 'Filters', { fontSize: 16, fontWeight: 800, color: '#0F172A' })}${T(178, 93, 'Reset', { fontSize: 12, color: '#2563EB', fontWeight: 600 })}
+      ${T(38, 124, 'STOPS', { fontSize: 11, color: '#94A3B8', fontWeight: 800, letterSpacing: 1 })}
+      ${B(38, 150, 16, 16, { background: '#2563EB', borderRadius: 4, color: '#fff', fontSize: 11, display: 'grid', placeItems: 'center' }, '✓')}${T(62, 149, 'Nonstop only', { fontSize: 13, color: '#334155' })}
+      ${T(38, 188, 'PRICE', { fontSize: 11, color: '#94A3B8', fontWeight: 800, letterSpacing: 1 })}
+      ${B(38, 214, 186, 4, { background: '#2563EB', borderRadius: 2 })}${B(30, 208, 16, 16, { background: '#fff', border: '2px solid #2563EB', borderRadius: 8 })}${B(216, 208, 16, 16, { background: '#fff', border: '2px solid #2563EB', borderRadius: 8 })}
+      ${T(38, 230, '1,500', g)}${T(196, 230, '2,500', g)}
+      ${T(38, 262, 'AIRLINES', { fontSize: 11, color: '#94A3B8', fontWeight: 800, letterSpacing: 1 })}
+      ${[['EgyptAir', 2], ['Nile Air', 2], ['AirCairo', 1]].map(([a, n], i) => html`${B(38, 288 + i * 28, 16, 16, { background: '#2563EB', borderRadius: 4, color: '#fff', fontSize: 11, display: 'grid', placeItems: 'center' }, '✓')}${T(62, 287 + i * 28, a, { fontSize: 13, color: '#334155' })}${T(206, 288 + i * 28, String(n), g)}`)}
+      ${T(38, 384, 'DEPARTURE', { fontSize: 11, color: '#94A3B8', fontWeight: 800, letterSpacing: 1 })}
+      ${['🌅 AM', '☀️ PM', '🌙 Night'].map((c, i) => B(38 + i * 64, 408, 58, 30, { borderRadius: 8, border: '1px solid #BFDBFE', background: '#EFF6FF', fontSize: 11, color: '#1E40AF', fontWeight: 700, display: 'grid', placeItems: 'center' }, c))}
+      ${T(38, 460, 'BAGS', { fontSize: 11, color: '#94A3B8', fontWeight: 800, letterSpacing: 1 })}
+      ${T(38, 484, '🧳 Cabin bag included on all fares', { fontSize: 12, color: '#334155' })}
+      ${T(38, 572, 'Prices include taxes & fees', { fontSize: 11, color: '#94A3B8' })}
+      ${T(262, 80, 'Showing 6 flights', { fontSize: 15, fontWeight: 800, color: '#0F172A' })}
+      ${T(778, 80, html`Sort by: <b style=${{ color: '#0F172A' }}>Price (low → high) ▾</b>`, { fontSize: 13, color: '#64748B' })}
+      ${[['Airline', 280], ['Depart', 440], ['Arrive', 540], ['Duration', 650], ['Stops', 750], ['Price / person', 862]].map(([h, x]) => T(x, 114, h, { fontSize: 11, color: '#94A3B8', fontWeight: 700 }))}
+      ${rows.map(([col, al, fl, dep, arr, dur, st, pr], i) => { const y = 136 + i * 90; return html`${B(260, y, 720, 80, { background: '#fff', borderRadius: 14, border: '1px solid #E2E8F0' })}
+        ${B(280, y + 26, 28, 28, { background: col, borderRadius: 8, color: '#fff', fontSize: 14, display: 'grid', placeItems: 'center' }, '✈')}${T(318, y + 22, al, { fontSize: 14, fontWeight: 700, color: '#0F172A' })}${T(318, y + 42, fl, g)}
+        ${T(440, y + 20, dep, { fontSize: 20, fontWeight: 800, color: '#0F172A' })}${T(440, y + 48, 'CAI', g)}${T(506, y + 26, '→', { fontSize: 14, color: '#CBD5E1' })}
+        ${T(540, y + 20, arr, { fontSize: 20, fontWeight: 800, color: '#0F172A' })}${T(540, y + 48, 'ASW', g)}
+        ${T(650, y + 30, dur, { fontSize: 14, color: '#334155', fontWeight: 600 })}
+        ${T(750, y + 30, st, { fontSize: 13, color: st === 'Nonstop' ? '#059669' : '#B45309', fontWeight: 600 })}
+        ${i === 2 ? B(862, y + 8, 66, 18, { background: '#DCFCE7', color: '#166534', borderRadius: 9, fontSize: 10, fontWeight: 800, display: 'grid', placeItems: 'center' }, 'CHEAPEST') : null}
+        ${T(862, y + 30, pr, { fontSize: 19, fontWeight: 800, color: '#0F172A' })}${T(930, y + 36, 'EGP', g)}`; })}`;
+    },
+    crimes: [
+      { r: [770, 72, 212, 30], t: 'Says sorted by price, isn’t', st: 'Fake sort', s: 'Sorted “low → high”, but prices go 1,850, 2,100, 1,790…', d: 'The list claims an order it doesn’t follow, so people miss the best option.', p: 'Visibility of system status · trust' },
+      { r: [850, 138 + 180, 128, 74], t: '“Cheapest” isn’t the cheapest', st: 'Wrong badge', s: 'CHEAPEST is on 1,790, but the 14:05 flight is 1,690.', d: 'A badge that’s wrong steers people to pay more. Highlights must be true.', p: 'Honest data · trust' },
+      { r: [640, 136 + 270 + 4, 96, 72], t: 'The duration is wrong', st: 'Wrong duration', s: '14:05 → 16:50 is 2h 45m, not 1h 45m.', d: 'Users compare flights by duration. A wrong number hides a long layover.', p: 'Accuracy · trust' },
+      { r: [28, 142, 200, 32], r2: [740, 136 + 270 + 4, 100, 72], t: 'Nonstop filter is ignored', st: 'Broken filter', s: '“Nonstop only” is ticked, yet a 1-stop flight shows.', d: 'The filter says one thing, the results do another. Users stop trusting filters.', p: 'Consistency · system status' },
+      { r: [254, 72, 180, 30], t: 'Counts 6 flights, shows 5', st: 'Wrong count', s: '“Showing 6 flights”, but there are only 5.', d: 'Is one hidden or missing? The summary should match what’s on screen.', p: 'Visibility of system status' },
+    ] },
 ];
 const inR = (x, y, r) => x * CW >= r[0] && x * CW <= r[0] + r[2] && y * CH >= r[1] && y * CH <= r[1] + r[3];
 const hitC = (pin, c) => inR(pin.x, pin.y, c.r) || (c.r2 ? inR(pin.x, pin.y, c.r2) : false);
