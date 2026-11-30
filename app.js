@@ -917,7 +917,7 @@ function HostBar({ ctx }) {
   return html`<div className="hostbar" role="region" aria-label="Host controls"><span className="hb-tag">👑 Host</span>${main}
     <span className="hb-sp"></span>
     <button className="ghost sm" onClick=${invite}>${copied ? '✓ Copied' : '🔗 Invite link'}</button>
-    ${phase !== 'crime' && phase !== 'lobby' ? html`<button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button>` : null}
+    ${phase !== 'crime' && phase !== 'copy' && phase !== 'lobby' ? html`<button className="ghost sm" onClick=${() => ask('nr', () => { newRound(); clearReactions(); })}>${sure === 'nr' ? 'New round? Click again' : '🔄 New round'}</button>` : null}
     <button className="ghost sm" onClick=${() => ask('sd', stepDown)}>${sure === 'sd' ? 'Give up the host seat?' : 'Step down'}</button>
     <button className="ghost sm danger" onClick=${() => ask('rg', resetGame)}>${sure === 'rg' ? 'Remove everyone & reset? Click again' : '⟲ Reset game'}</button></div>`;
 }
