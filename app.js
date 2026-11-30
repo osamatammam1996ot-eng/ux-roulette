@@ -198,17 +198,17 @@ function WaitingRoom({ ctx }) {
             : html`<button type="button" className="linkBtn" onClick=${() => setHostOpen(true)}>I’m the host</button>`) : null}</div>
       </div>
     </div>
-    <div>
-      <div className="lab" style=${{ color: 'var(--mute)', marginBottom: 12 }}>In the studio · ${order.length}</div>
+    <div className="roomLow"><div>
+      <div className="lab" style=${{ color: 'var(--mute)', marginBottom: 8 }}>In the studio · ${order.length}</div>
       <div className="seats">${order.map((p, i) => html`<div key=${p.id} className=${'seat' + (online[p.id] ? '' : ' off') + (p.id === uid ? ' me' : '')} style=${{ '--c': AV[i % AV.length] }}>
           <span className="bigav">${p.name[0].toUpperCase()}<i className=${'od' + (online[p.id] ? ' on' : '')}></i></span>
           <b>${p.name}${p.isAdmin ? ' 👑' : ''}</b><span className="kbd">${p.id === uid ? 'You' : p.isAdmin ? 'Host' : online[p.id] ? 'In the studio' : 'Away'}</span>
           ${isOwner && !p.isAdmin ? html`<${KickBtn} p=${p} kick=${kick}/>` : null}</div>`)}
         ${order.length ? null : html`<div className="seat empty"><span className="bigav">+</span><b>Nobody yet</b><span className="kbd">Be the first to take a seat</span></div>`}</div>
     </div>
-    ${game.mode === 'crime' ? html`<div className="how">${[['🚨', 'Crime scene', 'A made-up app screen hides 5 UX crimes.'], ['🔍', 'Search', '45 seconds, 6 pins. These crimes are subtle: read carefully.'], ['🕵️', 'Reveal', 'The host exposes each crime and who caught it.'], ['🏆', 'Score', '+100 per crime, +50 if you found it first, −20 per wrong pin.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>` : null}
+    <div className="howCol"><div className="lab" style=${{ color: 'var(--mute)', marginBottom: 8 }}>How to play</div>${game.mode === 'crime' ? html`<div className="how">${[['🚨', 'Crime scene', 'A made-up app screen hides 5 UX crimes.'], ['🔍', 'Search', '45 seconds, 6 pins. These crimes are subtle: read carefully.'], ['🕵️', 'Reveal', 'The host exposes each crime and who caught it.'], ['🏆', 'Score', '+100 per crime, +50 if you found it first, −20 per wrong pin.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>` : null}
     ${game.mode === 'copy' ? html`<div className="how">${[['😬', 'Bad copy', 'A real-looking screen with terrible UI text.'], ['✍️', 'Rewrite', WRITE_S + ' seconds, ' + COPY_MAX + ' characters. Watch it live in the screen.'], ['🗳️', 'Vote', 'Answers are anonymous. Pick the best one, not your own.'], ['🏆', 'Score', '+100 per vote, +50 for the round winner.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>` : null}
-    ${game.mode === 'crime' || game.mode === 'copy' ? null : html`<div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>`}
+    ${game.mode === 'crime' || game.mode === 'copy' ? null : html`<div className="how">${[['🎰', 'Spin', 'One by one, the wheel picks your user, problem and screen.'], ['✏️', 'Sketch', '6 minutes to design one solution.'], ['🎤', 'Share', 'Walk us through it on Teams.'], ['🏆', 'Awards', 'Vote for your teammates. No self-votes.']].map(([e, t, d]) => html`<div key=${t}><span>${e}</span><b>${t}</b><p>${d}</p></div>`)}</div>`}</div></div>
   </div>`;
 }
 
